@@ -13,6 +13,7 @@ import {
   REMOTE_MANGA_IDS,
   fetchRemoteChapter,
   fetchRemoteChapters,
+  imagesBaseUrl,
   signedPageUrl,
 } from "./remote";
 import type { Chapter, Comment, Manga, Page } from "./types";
@@ -27,9 +28,15 @@ const PAGE_POOL = 12;
 
 const wait = () => new Promise((r) => setTimeout(r, LATENCY_MS));
 
+/** Les illustrations des mangas distants sont servies par le VPS (route publique /covers). */
+const asset = (id: string, url: string) =>
+  REMOTE_MANGA_IDS.has(id) ? `${imagesBaseUrl()}${url}` : url;
+
 const mangas: Manga[] = catalog.mangas.map((m) => ({
   ...m,
   status: m.status as Manga["status"],
+  coverUrl: asset(m.id, m.coverUrl),
+  bannerUrl: asset(m.id, m.bannerUrl),
 }));
 const byId = new Map(mangas.map((m) => [m.id, m]));
 const bySlug = new Map(mangas.map((m) => [m.slug, m]));

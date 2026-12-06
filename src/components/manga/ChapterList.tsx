@@ -40,7 +40,7 @@ export function ChapterList({ slug, chapters }: ChapterListProps) {
   };
 
   return (
-    <section aria-labelledby="chapters-title" className="flex flex-col gap-5">
+    <section id="chapitres" aria-labelledby="chapters-title" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="chapters-title" className="flex items-center gap-3 text-2xl font-bold text-text-primary">
           <BookOpen aria-hidden className="size-6 text-accent" />

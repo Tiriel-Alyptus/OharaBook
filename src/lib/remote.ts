@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 
 /** Mangas dont les chapitres viennent de l'API (les autres sont simulés). */
-export const REMOTE_MANGA_IDS: ReadonlySet<string> = new Set(["m13"]);
+export const REMOTE_MANGA_IDS: ReadonlySet<string> = new Set(["one-piece"]);
 
 export interface RemoteChapterSummary {
   number: number;
@@ -30,6 +30,11 @@ function env(name: "OHARA_API_URL" | "OHARA_API_KEY" | "OHARA_SIGNING_SECRET") {
   const value = process.env[name];
   if (!value) throw new Error(`Variable d'environnement manquante : ${name} (voir backend/README.md)`);
   return value;
+}
+
+/** Domaine des images (couvertures, pages) : OHARA_IMAGES_URL, sinon celui de l'API. */
+export function imagesBaseUrl(): string {
+  return process.env.OHARA_IMAGES_URL || env("OHARA_API_URL");
 }
 
 /** GET sur l'API ; `null` si la ressource n'existe pas. */
@@ -65,6 +70,5 @@ export function signedPageUrl(folder: string, file: string): string {
   const signature = createHash("md5")
     .update(`${expires}${path} ${env("OHARA_SIGNING_SECRET")}`)
     .digest("base64url");
-  const base = process.env.OHARA_IMAGES_URL || env("OHARA_API_URL");
-  return `${base}${path}?e=${expires}&s=${signature}`;
+  return `${imagesBaseUrl()}${path}?e=${expires}&s=${signature}`;
 }

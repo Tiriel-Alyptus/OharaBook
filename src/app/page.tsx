@@ -2,27 +2,22 @@ import { Suspense } from "react";
 import { CatalogBlock } from "@/components/home/CatalogBlock";
 import { ContinueReading } from "@/components/home/ContinueReading";
 import { Hero, HeroSkeleton } from "@/components/home/Hero";
-import { LatestReleases } from "@/components/home/LatestReleases";
-import { CoverCard } from "@/components/manga/CoverCard";
-import { CoverSkeleton, Skeleton } from "@/components/ui";
-import { getFeatured, getLatestReleases, getMangas } from "@/lib/data";
+import { LatestChapters } from "@/components/home/LatestChapters";
+import { Skeleton } from "@/components/ui";
+import { getChapters, getFeatured, getMangas } from "@/lib/data";
 
 async function FeaturedHero() {
   return <Hero manga={await getFeatured()} />;
 }
 
 async function HomeSections() {
-  const [mangas, latest] = await Promise.all([getMangas(), getLatestReleases()]);
-  const chapters = mangas.reduce((sum, m) => sum + m.chapterCount, 0);
+  const featured = await getFeatured();
+  const [mangas, chapters] = await Promise.all([getMangas(), getChapters(featured.id)]);
   return (
     <>
       <ContinueReading mangas={mangas} />
-      <LatestReleases>
-        {latest.map((manga) => (
-          <CoverCard key={manga.id} manga={manga} className="w-40 shrink-0 snap-start sm:w-44" />
-        ))}
-      </LatestReleases>
-      <CatalogBlock series={mangas.length} chapters={chapters} />
+      <LatestChapters manga={featured} chapters={chapters.slice(0, 8)} />
+      <CatalogBlock manga={featured} />
     </>
   );
 }
@@ -31,9 +26,9 @@ function SectionsSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
       <Skeleton className="h-7 w-56" />
-      <div className="flex gap-5 overflow-hidden">
-        {Array.from({ length: 6 }, (_, i) => (
-          <CoverSkeleton key={i} className="w-40 shrink-0 sm:w-44" />
+      <div className="grid gap-3 md:grid-cols-2">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="h-14 rounded-card" />
         ))}
       </div>
     </div>
