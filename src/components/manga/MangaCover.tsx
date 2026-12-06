@@ -8,46 +8,44 @@ type MangaCoverProps = {
   title: string;
   src?: string;
   /** Tailles pour next/image (attribut `sizes`). */
-  sizes?: string;
+  sizes: string;
   priority?: boolean;
+  /** Texte alternatif ; vide par défaut quand le titre est déjà écrit à côté. */
+  alt?: string;
   className?: string;
 };
 
 /**
- * Couverture au ratio 2:3. Sans image, affiche un placeholder sombre
+ * Image de couverture qui remplit son parent (positionné, avec son propre cadre).
+ * Sans image, ou si elle ne charge pas, affiche un dégradé tiré des tokens
  * avec l'initiale du titre (aucune image protégée dans le projet).
- * Même repli si l'image ne charge pas.
  */
-export function MangaCover({ title, src, sizes = "240px", priority, className }: MangaCoverProps) {
+export function MangaCover({ title, src, sizes, priority, alt = "", className }: MangaCoverProps) {
   const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return (
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        priority={priority}
+        onError={() => setFailed(true)}
+        className={cn("object-cover", className)}
+      />
+    );
+  }
   return (
     <div
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
+      aria-hidden={alt ? undefined : true}
       className={cn(
-        "relative aspect-[2/3] overflow-hidden rounded-cover border border-border",
-        "bg-linear-to-br from-accent-deep via-bg-secondary to-bg-primary",
+        "absolute inset-0 grid place-items-center bg-linear-to-br from-accent-deep via-bg-secondary to-bg-primary",
         className,
       )}
     >
-      {src && !failed ? (
-        <Image
-          src={src}
-          alt={`Couverture de ${title}`}
-          fill
-          sizes={sizes}
-          priority={priority}
-          unoptimized
-          onError={() => setFailed(true)}
-          className="object-cover"
-        />
-      ) : (
-        <span
-          role="img"
-          aria-label={`Couverture de ${title}`}
-          className="absolute inset-0 grid place-items-center text-6xl font-black text-text-primary/20"
-        >
-          {title.charAt(0)}
-        </span>
-      )}
+      <span className="text-5xl font-black text-text-primary/10">{title.charAt(0)}</span>
     </div>
   );
 }

@@ -22,13 +22,15 @@ export function MangaHeader({ manga, firstChapter, lastChapter }: MangaHeaderPro
       aria-labelledby="manga-title"
       className="grid gap-6 p-5 sm:grid-cols-[200px_1fr] sm:gap-8 sm:p-8 lg:grid-cols-[240px_1fr]"
     >
-      <MangaCover
-        title={manga.title}
-        src={manga.coverUrl || undefined}
-        sizes="(min-width: 1024px) 240px, (min-width: 640px) 200px, 60vw"
-        priority
-        className="mx-auto w-3/5 shadow-2xl sm:w-full"
-      />
+      <div className="relative mx-auto aspect-[2/3] w-3/5 overflow-hidden rounded-cover border border-border shadow-2xl sm:w-full">
+        <MangaCover
+          title={manga.title}
+          src={manga.coverUrl || undefined}
+          alt={`Couverture de ${manga.title}`}
+          sizes="(min-width: 1024px) 240px, (min-width: 640px) 200px, 60vw"
+          priority
+        />
+      </div>
 
       <div className="flex min-w-0 flex-col gap-5">
         <nav aria-label="Fil d'Ariane">
