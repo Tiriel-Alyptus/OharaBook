@@ -19,7 +19,7 @@ function isActive(pathname: string, href: string) {
 function SearchForm({ className }: { className?: string }) {
   return (
     <form action={SEARCH_PATH} role="search" className={className}>
-      <SearchField name="q" />
+      <SearchField name="q" label="Rechercher un chapitre" placeholder="Chercher un chapitre…" />
     </form>
   );
 }

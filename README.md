@@ -1,13 +1,48 @@
 # OharaBook
 
-Site de lecture de mangas en français, style sombre et cinématographique.
+Site de lecture en français consacré à une seule série, *Les Cendres d'Ishara* (série originale fictive,
+1 124 chapitres, images de remplacement générées). Style sombre et cinématographique.
 
 ## Démarrer
 
 ```bash
 npm install
-npm run dev   # http://localhost:3000 → redirige vers /styleguide en phase 1
+npm run dev     # http://localhost:3000
+npm run build && npm start   # nécessaire pour tester la lecture hors ligne (service worker)
 ```
+
+## Pages
+
+| Route | Contenu |
+|---|---|
+| `/` | Hero de la série avec « Reprendre » (chapitre et page quittés), frise des arcs, derniers chapitres. |
+| `/chapitres` | Chapitres rangés par arc (`?arc=slug`), progression par arc, recherche (`?q=`), « Lire hors ligne ». |
+| `/lire/[n]` | Liseuse (`?page=Y`). |
+| `/univers` | Personnages et glossaire, dévoilés selon le chapitre le plus avancé atteint. |
+| `/ma-lecture` | Statistiques (chapitres lus, temps, jours d'affilée) et marque-pages avec notes. |
+
+Les anciennes adresses (`/manga/...`, `/explorer`, `/ma-liste`…) redirigent vers les nouvelles (`next.config.ts`).
+
+## Données et stockage local
+
+- `src/data/catalog.json` : la série, ses arcs, personnages et glossaire ; `src/lib/data.ts` génère chapitres, pages et commentaires.
+- `scripts/generate-placeholders.mjs` : images (couverture, bannière, arcs, portraits, pages) et icônes de l'application.
+- Tout ce qui concerne le lecteur reste dans le navigateur (localStorage) : `progress.ts` (position, chapitres lus, réglages),
+  `bookmarks.ts`, `stats.ts`, `offline.ts`.
+
+## Liseuse
+
+- Sens de lecture : vertical, droite à gauche (manga) ou gauche à droite, dans le menu Réglages.
+- Tactile : swipe pour tourner la page, double-tap pour agrandir à l'endroit touché, tap au centre pour les barres.
+  Les barres se masquent pendant la lecture et reviennent en remontant, au tap ou près des bords à la souris.
+- Fin de chapitre : chapitre suivant mis en avant et ouvert seul après 4 s (« Rester sur ce chapitre » pour annuler).
+  Le chapitre suivant est préchargé trois pages avant la fin.
+
+## Hors ligne (PWA)
+
+`src/app/manifest.ts` + `public/sw.js`. Le service worker n'est enregistré qu'en production et en contexte
+sécurisé (HTTPS ou `localhost`) : depuis une tablette sur le réseau local en `http://192.168…`, le bouton
+« Lire hors ligne » n'apparaît pas.
 
 Stack : Next.js 16 (App Router) + TypeScript, Tailwind CSS 4, lucide-react, Inter via `next/font`.
 

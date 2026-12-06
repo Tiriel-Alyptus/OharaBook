@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import { Navbar } from "@/components/layout/Navbar";
+import { ServiceWorker } from "@/components/layout/ServiceWorker";
 import { SITE } from "@/config/site";
 import "./globals.css";
 
@@ -14,7 +15,11 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: { default: SITE.name, template: `%s · ${SITE.name}` },
   description: SITE.tagline,
+  appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#0a0a0a", viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -25,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Navbar />
         </Suspense>
         {children}
+        <ServiceWorker />
       </body>
     </html>
   );

@@ -1,28 +1,30 @@
 import { Suspense } from "react";
-import { CatalogBlock } from "@/components/home/CatalogBlock";
-import { ContinueReading } from "@/components/home/ContinueReading";
 import { Hero, HeroSkeleton } from "@/components/home/Hero";
-import { LatestReleases } from "@/components/home/LatestReleases";
-import { CoverCard } from "@/components/manga/CoverCard";
-import { CoverSkeleton, Skeleton } from "@/components/ui";
-import { getFeatured, getLatestReleases, getMangas } from "@/lib/data";
+import { LatestChapters } from "@/components/home/LatestChapters";
+import { ArcStrip } from "@/components/series/ArcStrip";
+import { Skeleton } from "@/components/ui";
+import { getArcs, getChapters, getSeries } from "@/lib/data";
+import { CHAPTERS_PATH } from "@/lib/routes";
+import { toSummary } from "@/lib/summaries";
 
-async function FeaturedHero() {
-  return <Hero manga={await getFeatured()} />;
+async function SeriesHero() {
+  const [series, arcs] = await Promise.all([getSeries(), getArcs()]);
+  return <Hero manga={series} arcs={arcs} />;
 }
 
 async function HomeSections() {
-  const [mangas, latest] = await Promise.all([getMangas(), getLatestReleases()]);
-  const chapters = mangas.reduce((sum, m) => sum + m.chapterCount, 0);
+  const [series, arcs, chapters] = await Promise.all([getSeries(), getArcs(), getChapters()]);
   return (
     <>
-      <ContinueReading mangas={mangas} />
-      <LatestReleases>
-        {latest.map((manga) => (
-          <CoverCard key={manga.id} manga={manga} className="w-40 shrink-0 snap-start sm:w-44" />
-        ))}
-      </LatestReleases>
-      <CatalogBlock series={mangas.length} chapters={chapters} />
+      <section aria-labelledby="arcs-title">
+        <ArcStrip
+          mangaId={series.id}
+          arcs={arcs}
+          title="Arcs"
+          action={{ label: "Tous les chapitres", href: CHAPTERS_PATH }}
+        />
+      </section>
+      <LatestChapters mangaId={series.id} chapters={chapters.slice(0, 6).map(toSummary)} />
     </>
   );
 }
@@ -31,9 +33,9 @@ function SectionsSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
       <Skeleton className="h-7 w-56" />
-      <div className="flex gap-5 overflow-hidden">
-        {Array.from({ length: 6 }, (_, i) => (
-          <CoverSkeleton key={i} className="w-40 shrink-0 sm:w-44" />
+      <div className="flex gap-4 overflow-hidden">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-60 w-60 shrink-0 rounded-card sm:w-64" />
         ))}
       </div>
     </div>
@@ -44,7 +46,7 @@ export default function Home() {
   return (
     <main className="flex-1">
       <Suspense fallback={<HeroSkeleton />}>
-        <FeaturedHero />
+        <SeriesHero />
       </Suspense>
       <div className="relative mx-auto w-full max-w-7xl space-y-16 px-5 pb-24 md:px-10">
         <Suspense fallback={<SectionsSkeleton />}>

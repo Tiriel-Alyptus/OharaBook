@@ -23,6 +23,38 @@ export interface Manga {
   updatedAt: string;
 }
 
+/** Arc narratif : une suite de chapitres consécutifs. */
+export interface Arc {
+  slug: string;
+  /** Position dans la série, à partir de 1. */
+  number: number;
+  title: string;
+  /** Accroche courte, sans spoiler. */
+  summary: string;
+  /** Premier et dernier chapitre (inclus). */
+  start: number;
+  end: number;
+  /** Illustration 16:9. */
+  imageUrl: string;
+}
+
+/** Fiche personnage, visible une fois `firstChapter` atteint. */
+export interface Character {
+  slug: string;
+  name: string;
+  role: string;
+  description: string;
+  firstChapter: number;
+  imageUrl: string;
+}
+
+/** Terme du glossaire, visible une fois `firstChapter` atteint. */
+export interface GlossaryEntry {
+  term: string;
+  definition: string;
+  firstChapter: number;
+}
+
 export interface Chapter {
   id: string;
   mangaId: string;

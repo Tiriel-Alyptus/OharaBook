@@ -1,6 +1,7 @@
 /**
- * Génère les images de remplacement (couvertures, bannières, pages, avatars)
- * dans public/placeholders/, au format WebP.
+ * Génère les images de remplacement (couverture, bannière, arcs, personnages,
+ * pages, avatars) dans public/placeholders/, au format WebP, et les icônes de
+ * l'application (PNG) dans public/icons/.
  * Illustrations abstraites, originales et déterministes.
  *
  *   node scripts/generate-placeholders.mjs
@@ -28,7 +29,8 @@ function rng(seedText) {
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "&apos;");
 
-/* Une teinte par série. */
+/* Teinte de la série, puis une teinte par arc. */
+const SERIES_HUE = 350;
 const HUES = [350, 18, 200, 190, 28, 280, 40, 315, 165, 230, 95, 255];
 
 /* Paysage abstrait : ciel en dégradé, astre, couches de relief, grain. */
@@ -194,17 +196,49 @@ function avatar(n) {
 </svg>`;
 }
 
+/* Portrait de personnage : silhouette sur fond teinté, initiale discrète. */
+function portrait(character, i) {
+  const hue = (i * 67 + 340) % 360;
+  const rand = rng(`character-${character.slug}`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="600" viewBox="0 0 480 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="hsl(${hue} 45% 30%)"/><stop offset="1" stop-color="hsl(${hue} 50% 7%)"/></linearGradient>
+  <radialGradient id="h" cx="${0.3 + rand() * 0.4}" cy="0.25" r="0.6"><stop offset="0" stop-color="hsl(${(hue + 20) % 360} 85% 62%)" stop-opacity="0.45"/><stop offset="1" stop-color="hsl(${hue} 85% 62%)" stop-opacity="0"/></radialGradient></defs>
+  <rect width="480" height="600" fill="url(#g)"/><rect width="480" height="600" fill="url(#h)"/>
+  <text x="440" y="560" text-anchor="end" font-family="Inter" font-weight="900" font-size="220" fill="#fff" opacity="0.06">${esc(character.name.charAt(0))}</text>
+  <circle cx="240" cy="${230 + rand() * 20}" r="${70 + rand() * 12}" fill="#0A0A0A" opacity="0.8"/>
+  <path d="M${90 - rand() * 30} 600 Q240 ${300 + rand() * 40} ${390 + rand() * 30} 600 Z" fill="#0A0A0A" opacity="0.8"/>
+</svg>`;
+}
+
+/* Icône de l'application : carré rouge arrondi et initiale, comme le logo. */
+function icon(size, { maskable = false } = {}) {
+  const pad = maskable ? 0 : size * 0.08;
+  const r = maskable ? 0 : size * 0.22;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+  ${maskable ? `<rect width="${size}" height="${size}" fill="#0A0A0A"/>` : ""}
+  <rect x="${pad}" y="${pad}" width="${size - 2 * pad}" height="${size - 2 * pad}" rx="${r}" fill="#E11D48"/>
+  <text x="50%" y="50%" dy="0.35em" text-anchor="middle" font-family="Inter" font-weight="900" font-size="${size * 0.5}" fill="#fff">O</text>
+</svg>`;
+}
+
 async function save(svg, file) {
   await sharp(Buffer.from(svg)).webp({ quality: 82 }).toFile(file);
 }
 
-for (const dir of ["covers", "banners", "pages", "avatars"]) {
+const { series, arcs, characters } = catalog;
+for (const dir of ["covers", "banners", "arcs", "characters", "pages", "avatars"]) {
   await mkdir(path.join(out, dir), { recursive: true });
 }
-for (const [i, manga] of catalog.mangas.entries()) {
-  const hue = HUES[i % HUES.length];
-  await save(cover(manga, hue), path.join(out, "covers", `${manga.slug}.webp`));
-  await save(banner(manga, hue), path.join(out, "banners", `${manga.slug}.webp`));
+await mkdir(path.join(root, "public/icons"), { recursive: true });
+
+await save(cover(series, SERIES_HUE), path.join(out, "covers", `${series.slug}.webp`));
+await save(banner(series, SERIES_HUE), path.join(out, "banners", `${series.slug}.webp`));
+for (const [i, arc] of arcs.entries()) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">${scene(640, 360, HUES[i % HUES.length], rng(`arc-${arc.slug}`), { focusX: 0.7 })}</svg>`;
+  await save(svg, path.join(out, "arcs", `${arc.slug}.webp`));
+}
+for (const [i, character] of characters.entries()) {
+  await save(portrait(character, i), path.join(out, "characters", `${character.slug}.webp`));
 }
 for (let n = 1; n <= LAYOUTS.length; n++) {
   await save(page(n), path.join(out, "pages", `page-${String(n).padStart(2, "0")}.webp`));
@@ -212,4 +246,9 @@ for (let n = 1; n <= LAYOUTS.length; n++) {
 for (let n = 1; n <= 8; n++) {
   await save(avatar(n), path.join(out, "avatars", `avatar-${String(n).padStart(2, "0")}.webp`));
 }
-console.log("Images générées dans public/placeholders/");
+for (const size of [192, 512]) {
+  await sharp(Buffer.from(icon(size))).png().toFile(path.join(root, "public/icons", `icon-${size}.png`));
+}
+await sharp(Buffer.from(icon(512, { maskable: true }))).png().toFile(path.join(root, "public/icons/icon-maskable.png"));
+await sharp(Buffer.from(icon(180, { maskable: true }))).png().toFile(path.join(root, "public/icons/apple-touch-icon.png"));
+console.log("Images générées dans public/placeholders/ et public/icons/");

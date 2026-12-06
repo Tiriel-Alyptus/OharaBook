@@ -3,21 +3,20 @@
 /**
  * Progression de lecture et réglages de la liseuse, en localStorage.
  *
- * - Fonctions simples (getProgress, saveProgress, getContinueReading…) pour les
- *   gestionnaires d'événements.
- * - Hooks (useProgress, useContinueReading…) pour l'affichage : ils renvoient
- *   la valeur serveur (`null` ou défaut) jusqu'à l'hydratation, puis se mettent
- *   à jour à chaque écriture, y compris depuis un autre onglet.
+ * - Fonctions simples (getProgress, saveProgress…) pour les gestionnaires d'événements.
+ * - Hooks (useProgress, useReadChapters…) pour l'affichage : ils renvoient
+ *   la valeur serveur (`undefined`, `null` ou défaut) jusqu'à l'hydratation.
  */
 import { useSyncExternalStore } from "react";
+import { readStore, snapshotStore, subscribeStore, writeStore } from "./storage";
 import type { ReadingProgress } from "./types";
 
 const PROGRESS_KEY = "oharabook:progress";
 const READ_KEY = "oharabook:read";
 const SETTINGS_KEY = "oharabook:reader";
-const EVENT = "oharabook:storage";
 
-export type ReaderMode = "vertical" | "horizontal";
+/** Défilement vertical, ou pages une à une de droite à gauche (sens manga) ou de gauche à droite. */
+export type ReaderMode = "vertical" | "rtl" | "ltr";
 export interface ReaderSettings {
   mode: ReaderMode;
   /** Zoom en pourcentage. */
@@ -28,121 +27,87 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = { mode: "vertical", zoom:
 type ProgressMap = Record<string, ReadingProgress>;
 type ReadMap = Record<string, number[]>;
 
-/* --- Stockage ------------------------------------------------------------ */
-
-function read<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Stockage plein ou désactivé : la lecture continue sans mémorisation.
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
-
-function subscribe(callback: () => void) {
-  window.addEventListener(EVENT, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(EVENT, callback);
-    window.removeEventListener("storage", callback);
-  };
-}
-
-/** Instantanés mis en cache par valeur brute, pour rester stables entre deux rendus. */
-const snapshots = new Map<string, { raw: string | null; value: unknown }>();
-function snapshot<T>(key: string, fallback: T): T {
-  const raw = localStorage.getItem(key);
-  const hit = snapshots.get(key);
-  if (hit && hit.raw === raw) return hit.value as T;
-  const value = read(key, fallback);
-  snapshots.set(key, { raw, value });
-  return value;
-}
-
 const EMPTY_PROGRESS: ProgressMap = {};
 const EMPTY_READ: ReadMap = {};
-
-function sortByRecent(map: ProgressMap) {
-  return Object.values(map).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
 
 /* --- Progression --------------------------------------------------------- */
 
 export function getProgress(mangaId: string): ReadingProgress | null {
-  return read<ProgressMap>(PROGRESS_KEY, EMPTY_PROGRESS)[mangaId] ?? null;
+  return readStore<ProgressMap>(PROGRESS_KEY, EMPTY_PROGRESS)[mangaId] ?? null;
 }
 
 /** Enregistre la position de lecture ; `updatedAt` vaut maintenant si absent. */
 export function saveProgress(
   progress: Omit<ReadingProgress, "updatedAt"> & { updatedAt?: string },
 ) {
-  const all = { ...read<ProgressMap>(PROGRESS_KEY, EMPTY_PROGRESS) };
+  const all = { ...readStore<ProgressMap>(PROGRESS_KEY, EMPTY_PROGRESS) };
   all[progress.mangaId] = { ...progress, updatedAt: progress.updatedAt ?? new Date().toISOString() };
-  write(PROGRESS_KEY, all);
+  writeStore(PROGRESS_KEY, all);
 }
 
-/** Lectures en cours, de la plus récente à la plus ancienne. */
-export function getContinueReading(limit?: number): ReadingProgress[] {
-  return sortByRecent(read<ProgressMap>(PROGRESS_KEY, EMPTY_PROGRESS)).slice(0, limit);
-}
-
-/** `undefined` avant hydratation, `null` si le manga n'a pas été commencé. */
+/** `undefined` avant hydratation, `null` si la lecture n'a pas commencé. */
 export function useProgress(mangaId: string): ReadingProgress | null | undefined {
   const map = useSyncExternalStore(
-    subscribe,
-    () => snapshot(PROGRESS_KEY, EMPTY_PROGRESS),
+    subscribeStore,
+    () => snapshotStore(PROGRESS_KEY, EMPTY_PROGRESS),
     () => undefined,
   );
   return map === undefined ? undefined : (map[mangaId] ?? null);
 }
 
-/** `null` avant hydratation. */
-export function useContinueReading(limit?: number): ReadingProgress[] | null {
-  const map = useSyncExternalStore(
-    subscribe,
-    () => snapshot(PROGRESS_KEY, EMPTY_PROGRESS),
-    () => null,
-  );
-  return map === null ? null : sortByRecent(map).slice(0, limit);
-}
-
-/* --- Chapitres lus (coches du sélecteur de chapitre) --------------------- */
+/* --- Chapitres lus -------------------------------------------------------- */
 
 export function markChapterRead(mangaId: string, chapterNumber: number) {
-  const all = read<ReadMap>(READ_KEY, EMPTY_READ);
+  const all = readStore<ReadMap>(READ_KEY, EMPTY_READ);
   const list = all[mangaId] ?? [];
   if (list.includes(chapterNumber)) return;
-  write(READ_KEY, { ...all, [mangaId]: [...list, chapterNumber] });
+  writeStore(READ_KEY, { ...all, [mangaId]: [...list, chapterNumber] });
 }
 
+const readSets = new WeakMap<number[], ReadonlySet<number>>();
+const EMPTY_SET: ReadonlySet<number> = new Set();
+
+/** Chapitres terminés (vide avant hydratation). */
 export function useReadChapters(mangaId: string): ReadonlySet<number> {
-  const map = useSyncExternalStore(
-    subscribe,
-    () => snapshot(READ_KEY, EMPTY_READ),
-    () => EMPTY_READ,
+  const list = useSyncExternalStore(
+    subscribeStore,
+    () => snapshotStore(READ_KEY, EMPTY_READ)[mangaId],
+    () => undefined,
   );
-  return new Set(map[mangaId] ?? []);
+  if (!list) return EMPTY_SET;
+  let set = readSets.get(list);
+  if (!set) readSets.set(list, (set = new Set(list)));
+  return set;
+}
+
+/**
+ * Chapitre le plus avancé atteint (lu ou en cours) : sert à dévoiler les
+ * fiches sans spoiler. `undefined` avant hydratation, 0 sans lecture.
+ */
+export function useFurthestChapter(mangaId: string): number | undefined {
+  const progress = useProgress(mangaId);
+  const read = useReadChapters(mangaId);
+  if (progress === undefined) return undefined;
+  return Math.max(progress?.chapterNumber ?? 0, ...read);
 }
 
 /* --- Réglages de la liseuse (mode et zoom) ------------------------------- */
 
+function normalize(settings: ReaderSettings): ReaderSettings {
+  // Ancien mode « horizontal » : pages de gauche à droite.
+  const mode = (settings.mode as string) === "horizontal" ? "ltr" : settings.mode;
+  return mode === settings.mode ? settings : { ...settings, mode };
+}
+
 export function useReaderSettings(): [ReaderSettings, (patch: Partial<ReaderSettings>) => void] {
-  const settings = useSyncExternalStore(
-    subscribe,
-    () => snapshot(SETTINGS_KEY, DEFAULT_READER_SETTINGS),
-    () => DEFAULT_READER_SETTINGS,
+  const settings = normalize(
+    useSyncExternalStore(
+      subscribeStore,
+      () => snapshotStore(SETTINGS_KEY, DEFAULT_READER_SETTINGS),
+      () => DEFAULT_READER_SETTINGS,
+    ),
   );
   const update = (patch: Partial<ReaderSettings>) =>
-    write(SETTINGS_KEY, { ...settings, ...patch });
+    writeStore(SETTINGS_KEY, { ...settings, ...patch });
   return [settings, update];
 }
