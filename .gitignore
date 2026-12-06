@@ -40,3 +40,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /backend/dist
+/tools/islands/preview/
+__pycache__/

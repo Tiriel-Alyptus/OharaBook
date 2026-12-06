@@ -93,10 +93,25 @@ export interface GroundSpec {
   shore2?: string;
 }
 
+/** Rive d'une île, telle que `ground()` la dessine : le shader d'écume la retrace à l'identique. */
+export interface Coast {
+  /** Rayon moyen de la rive, au niveau de la mer. */
+  radius: number;
+  /** Amplitudes des trois sinusoïdes (2, 3 et 5 lobes) qui rendent le contour irrégulier. */
+  amp: readonly [number, number, number];
+  /** Leurs phases. */
+  phase: readonly [number, number, number];
+}
+
+/** Amplitudes du contour que dessine `Kit.ground`. */
+export const COAST_AMP = [0.11, 0.07, 0.045] as const;
+
 export class Kit {
   readonly rand: () => number;
   /** Hauteur du sol : les pièces ajoutées après `ground()` y sont posées (sauf avec `sea`). */
   base = 0;
+  /** Contour du sol posé par `ground()` ; nul pour un décor sans terre (navire, île du ciel…). */
+  coast: Coast | null = null;
   private parts: Record<Bucket, THREE.BufferGeometry[]> = { lit: [], glow: [], glass: [] };
 
   constructor(seed: number) {
@@ -200,7 +215,9 @@ export class Kit {
       profile.map(([x, y]) => new THREE.Vector2(x, y)),
       SEG,
     );
-    const phase = [this.rand() * 6.28, this.rand() * 6.28, this.rand() * 6.28];
+    const phase = [this.rand() * 6.28, this.rand() * 6.28, this.rand() * 6.28] as const;
+    // La pente coupe le niveau de la mer à ~1,03 r ; l'écume part un peu en dessous, la terre la recouvre.
+    this.coast = { radius: r * 1.02, amp: COAST_AMP, phase };
     const jitter = Array.from({ length: SEG + 1 }, () => this.rand() - 0.5);
     const pos = geo.getAttribute("position");
     const colors = new Float32Array(pos.count * 3);
@@ -213,7 +230,10 @@ export class Kit {
       const angle = Math.atan2(x, z);
       // Contour irrégulier : somme de sinusoïdes entières, donc continue sur la couture.
       const wobble =
-        1 + 0.11 * Math.sin(2 * angle + phase[0]) + 0.07 * Math.sin(3 * angle + phase[1]) + 0.045 * Math.sin(5 * angle + phase[2]);
+        1 +
+        COAST_AMP[0] * Math.sin(2 * angle + phase[0]) +
+        COAST_AMP[1] * Math.sin(3 * angle + phase[1]) +
+        COAST_AMP[2] * Math.sin(5 * angle + phase[2]);
       pos.setX(i, x * wobble);
       pos.setZ(i, z * wobble);
       if (j === 3 || j === 4) pos.setY(i, pos.getY(i) + jitter[ring % SEG] * h * 0.3);

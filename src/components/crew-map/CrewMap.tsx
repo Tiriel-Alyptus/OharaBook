@@ -1,13 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Compass, Eye, EyeOff, LocateFixed, Maximize, Network, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent } from "react";
+import { Compass, LocateFixed, Maximize, Network, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Button, IconButton } from "@/components/ui";
 import { CHARACTER_BY_ID, STANCES, firstVisit, type RelationType } from "@/data/crew-map";
 import { cn } from "@/lib/cn";
+import { useMediaQuery } from "@/lib/media";
 import { useProgress, useReadChapters } from "@/lib/progress";
 import { chapterHref } from "@/lib/routes";
+import { ChapterBar } from "./ChapterBar";
 import { MapPanel, type SelectOptions } from "./MapPanel";
+import { RelationBoard } from "./RelationBoard";
 import { Stage } from "./stage";
 import type { RelationFilters, Selection, ViewMode } from "./types";
 import "./crew-map.css";
@@ -22,10 +25,17 @@ export interface CrewMapProps {
 const RELATION_TYPES: readonly RelationType[] = ["crew", "ally", "family", "rival", "enemy"];
 const ALL_TYPES: ReadonlySet<RelationType> = new Set(RELATION_TYPES);
 
+/** En dessous de `lg` (1024 px), la page passe sur une seule colonne : le graphe 3D des relations y laisse la place au tableau de cartes. */
+const COMPACT = "(max-width: 1023.98px)";
+/** Nombre de personnages gardés pour le bouton « retour » du tableau. */
+const TRAIL_LENGTH = 20;
+
 const HINTS: Record<ViewMode, string> = {
   world: "Glisser : se déplacer · Clic droit : orienter · Molette : zoomer · Deux doigts sur mobile",
   relations: "Glisser : tourner · Clic droit : se déplacer · Molette : zoomer · Clique un personnage pour isoler ses liens",
 };
+const COMPACT_WORLD_HINT = "Glisse pour te déplacer, pince pour zoomer, touche un lieu ou un personnage.";
+const BOARD_HINT = "Choisis une carte pour suivre un autre personnage.";
 
 /** Un lieu ou un personnage n'est connu du lecteur qu'une fois son chapitre de première apparition atteint. */
 function isKnown(selection: Selection, chapter: number): boolean {
@@ -45,9 +55,31 @@ function hasWebGL2(): boolean {
   }
 }
 
+/** Carte vierge : rien n'est dévoilé avant la première lecture. */
+function BlankCard({ slug, onExploreAll }: { slug: string; onExploreAll: () => void }) {
+  return (
+    <div className="pointer-events-auto flex max-w-sm animate-fade-in-zoom flex-col items-center gap-4 rounded-block border border-border-glass bg-bg-navbar p-6 text-center backdrop-blur-[var(--blur-glass)]">
+      <Compass aria-hidden className="size-8 text-accent" />
+      <h2 className="text-xl font-black tracking-hero text-text-primary">Ta carte est encore vierge</h2>
+      <p className="text-sm leading-relaxed text-text-description">
+        Elle se dévoile au fil de ta lecture : les îles visitées, les personnages rencontrés, les alliances et les rivalités. Rien n&apos;apparaît avant que tu l&apos;aies lu.
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button href={chapterHref(slug, 1)} prefetch={false}>
+          Lire le chapitre 1
+        </Button>
+        <Button variant="ghost" onClick={onExploreAll}>
+          Tout explorer (spoilers)
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
   const progress = useProgress(mangaId);
   const readChapters = useReadChapters(mangaId);
+  const compact = useMediaQuery(COMPACT);
 
   /** Chapitre le plus avancé que le lecteur a commencé ou coché : tout ce qui précède lui est connu. */
   const reading = useMemo(() => {
@@ -62,21 +94,27 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [spoilers, setSpoilers] = useState(false);
   const [types, setTypes] = useState<ReadonlySet<RelationType>>(ALL_TYPES);
+  /** Personnages déjà parcourus dans le tableau des relations, du plus ancien au plus récent. */
+  const [trail, setTrail] = useState<readonly string[]>([]);
   const [supported] = useState(hasWebGL2);
   const [broken, setBroken] = useState(false);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const pendingFocus = useRef<Selection | null>(null);
 
   const limit = spoilers ? latestChapter : reading;
   const chapter = Math.max(0, Math.min(cursor ?? reading, limit));
-  const ahead = chapter > reading;
   const failed = !supported || broken;
+  /** Les relations se lisent en cartes sur petit écran, et partout où la 3D est indisponible. */
+  const board = tab === "relations" && (compact || failed);
+  const blank = reading === 0 && !spoilers;
 
   // Une sélection n'est valable que si ce qu'elle désigne est déjà connu au chapitre affiché.
   const shown = useMemo(() => (selection && isKnown(selection, chapter) ? selection : null), [selection, chapter]);
   const filters = useMemo<RelationFilters>(() => ({ types }), [types]);
+  const stageMode: ViewMode = board ? "world" : tab;
 
   /* --- Plateau 3D : créé une fois, puis synchronisé avec l'état de l'interface ----------- */
 
@@ -108,20 +146,34 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
   useEffect(() => {
     stageRef.current?.setChapter(chapter);
   }, [chapter]);
+  // Le tableau de cartes remplace le graphe : inutile de préparer ses 119 portraits sur un canevas caché.
   useEffect(() => {
-    stageRef.current?.setMode(tab);
-  }, [tab]);
+    stageRef.current?.setMode(stageMode);
+  }, [stageMode]);
   useEffect(() => {
     const pending = pendingFocus.current;
     if (!pending) return;
     pendingFocus.current = null;
     stageRef.current?.focus(pending);
-  }, [shown, tab]);
+  }, [shown, stageMode]);
 
   /* --- Actions ---------------------------------------------------------------------- */
 
+  /** Ramène le haut de la carte à l'écran quand la vue change alors que le lecteur est plus bas dans la page. */
+  const revealMap = () => {
+    requestAnimationFrame(() => {
+      const root = rootRef.current;
+      if (!root || root.getBoundingClientRect().top >= 0) return;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      root.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    });
+  };
+
   const select = (next: Selection | null, options?: SelectOptions) => {
-    if (options?.tab && options.tab !== tab) setTab(options.tab);
+    if (options?.tab && options.tab !== tab) {
+      setTab(options.tab);
+      revealMap();
+    }
     if (next && options?.focus && isKnown(next, chapter)) pendingFocus.current = next;
     setSelection(next && { ...next });
   };
@@ -162,28 +214,85 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
     });
   };
 
+  /** Tableau des relations : passer à un autre personnage, en gardant celui qu'on quitte pour le « retour ». */
+  const followCharacter = (id: string, from: string) => {
+    if (id === from) return;
+    setTrail((current) => [...current.slice(1 - TRAIL_LENGTH), from]);
+    setSelection({ kind: "character", id });
+  };
+
+  const goBack = () => {
+    const previous = trail[trail.length - 1];
+    if (!previous) return;
+    setTrail(trail.slice(0, -1));
+    setSelection({ kind: "character", id: previous });
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") setSelection(null);
   };
 
-  const ratio = limit > 0 ? chapter / limit : 0;
-  const trackStyle = { "--value": `calc(9px + (100% - 18px) * ${ratio})` } as CSSProperties;
+  const hint = board ? BOARD_HINT : compact && tab === "world" ? COMPACT_WORLD_HINT : HINTS[tab];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div role="group" aria-label="Vue de la carte" className="flex gap-2">
-          <Button variant="dark" active={tab === "world"} leftIcon={<Compass className="size-4" />} onClick={() => switchTab("world")}>
+    <div ref={rootRef} className="flex scroll-mt-20 flex-col gap-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6">
+        <div role="group" aria-label="Vue de la carte" className="grid grid-cols-2 gap-2 lg:flex">
+          <Button
+            variant="dark"
+            active={tab === "world"}
+            leftIcon={<Compass className="size-4" />}
+            onClick={() => switchTab("world")}
+            className="max-lg:w-full"
+          >
             Voyage
           </Button>
-          <Button variant="dark" active={tab === "relations"} leftIcon={<Network className="size-4" />} onClick={() => switchTab("relations")}>
+          <Button
+            variant="dark"
+            active={tab === "relations"}
+            leftIcon={<Network className="size-4" />}
+            onClick={() => switchTab("relations")}
+            className="max-lg:w-full"
+          >
             Relations
           </Button>
         </div>
-        <p className="text-xs text-text-muted">{HINTS[tab]}</p>
+        <p className="text-xs text-text-muted">{hint}</p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      {board && (
+        <div className="flex flex-col gap-4">
+          {blank ? (
+            <div className="mx-auto">
+              <BlankCard slug={slug} onExploreAll={exploreAll} />
+            </div>
+          ) : (
+            <RelationBoard
+              slug={slug}
+              chapter={chapter}
+              focusId={shown?.kind === "character" ? shown.id : null}
+              types={types}
+              onToggleType={toggleType}
+              onFocus={followCharacter}
+              backId={trail[trail.length - 1] ?? null}
+              onBack={goBack}
+              onOpenPlace={(placeId) => select({ kind: "place", id: placeId }, { tab: "world", focus: true })}
+            />
+          )}
+          <ChapterBar
+            chapter={chapter}
+            limit={limit}
+            reading={reading}
+            spoilers={spoilers}
+            onMove={moveTo}
+            onToggleSpoilers={toggleSpoilers}
+            className="sticky bottom-3 z-20"
+          />
+        </div>
+      )}
+
+      {/* Le plateau reste monté (caché) sous le tableau : le recréer coûterait un contexte WebGL et ses textures. */}
+      <div className={board ? "hidden" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]"}>
         <div className="relative h-[66vh] min-h-[480px] overflow-hidden rounded-block border border-border bg-bg-primary lg:h-[min(78vh,820px)]">
           <div
             ref={hostRef}
@@ -228,24 +337,9 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
             </>
           )}
 
-          {/* Carte vierge : rien n'est dévoilé avant la première lecture. */}
-          {!failed && reading === 0 && !spoilers && (
+          {!failed && blank && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 pb-32">
-              <div className="pointer-events-auto flex max-w-sm animate-fade-in-zoom flex-col items-center gap-4 rounded-block border border-border-glass bg-bg-navbar p-6 text-center backdrop-blur-[var(--blur-glass)]">
-                <Compass aria-hidden className="size-8 text-accent" />
-                <h2 className="text-xl font-black tracking-hero text-text-primary">Ta carte est encore vierge</h2>
-                <p className="text-sm leading-relaxed text-text-description">
-                  Elle se dévoile au fil de ta lecture : les îles visitées, les personnages rencontrés, les alliances et les rivalités. Rien n&apos;apparaît avant que tu l&apos;aies lu.
-                </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  <Button href={chapterHref(slug, 1)} prefetch={false}>
-                    Lire le chapitre 1
-                  </Button>
-                  <Button variant="ghost" onClick={exploreAll}>
-                    Tout explorer (spoilers)
-                  </Button>
-                </div>
-              </div>
+              <BlankCard slug={slug} onExploreAll={exploreAll} />
             </div>
           )}
 
@@ -261,75 +355,17 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
             </div>
           )}
 
-          {/* Curseur de chapitre. */}
-          <div className="absolute inset-x-3 bottom-3 flex flex-col gap-1 rounded-card border border-border-glass bg-bg-navbar px-4 pt-3 pb-2 backdrop-blur-[var(--blur-glass)]">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div className="flex items-center gap-2">
-                <IconButton
-                  label="Chapitre précédent"
-                  icon={<ChevronLeft />}
-                  size="sm"
-                  variant="ghost"
-                  disabled={chapter <= 0}
-                  onClick={() => moveTo(chapter - 1)}
-                />
-                <p className="flex items-baseline gap-2" aria-live="polite">
-                  <span className="label-tech text-text-muted">Chapitre</span>
-                  <span className="text-2xl leading-none font-black tabular-nums text-text-primary">{chapter}</span>
-                  <span className="text-xs tabular-nums text-text-muted">/ {limit}</span>
-                  {ahead && <span className="rounded-full bg-bg-accent px-2 py-0.5 text-[0.6875rem] font-bold text-accent">Spoilers</span>}
-                </p>
-                <IconButton
-                  label="Chapitre suivant"
-                  icon={<ChevronRight />}
-                  size="sm"
-                  variant="ghost"
-                  disabled={chapter >= limit}
-                  onClick={() => moveTo(chapter + 1)}
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {chapter !== reading && (
-                  <Button variant="glass" size="sm" onClick={() => moveTo(reading)}>
-                    Revenir à ma lecture
-                  </Button>
-                )}
-                <Button
-                  variant="glass"
-                  size="sm"
-                  active={spoilers}
-                  leftIcon={spoilers ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  onClick={toggleSpoilers}
-                >
-                  Mode spoilers
-                </Button>
-              </div>
-            </div>
-
-            <div className="relative">
-              <input
-                type="range"
-                min={0}
-                max={Math.max(limit, 1)}
-                step={1}
-                value={chapter}
-                disabled={limit === 0}
-                onChange={(event: ChangeEvent<HTMLInputElement>) => moveTo(Number(event.target.value))}
-                aria-label="Chapitre affiché sur la carte"
-                aria-valuetext={`Chapitre ${chapter}${ahead ? ", au-delà de ta lecture" : ""}`}
-                className="cm-range"
-                style={trackStyle}
-              />
-              {spoilers && reading > 0 && limit > reading && (
-                <span
-                  aria-hidden
-                  title="Ta lecture"
-                  className="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-text-primary/70"
-                  style={{ left: `calc(9px + (100% - 18px) * ${reading / limit} - 1px)` }}
-                />
-              )}
-            </div>
-          </div>
+          {!board && (
+            <ChapterBar
+              chapter={chapter}
+              limit={limit}
+              reading={reading}
+              spoilers={spoilers}
+              onMove={moveTo}
+              onToggleSpoilers={toggleSpoilers}
+              className="absolute inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3"
+            />
+          )}
         </div>
 
         <MapPanel

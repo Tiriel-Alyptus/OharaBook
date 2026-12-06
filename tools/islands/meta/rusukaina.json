@@ -1,0 +1,20 @@
+{
+  "radius": 6.6,
+  "top": 11.19,
+  "coast": {
+    "radius": 6.501,
+    "amp": [
+      0.11,
+      0.07,
+      0.045
+    ],
+    "phase": [
+      2.2,
+      0.6,
+      4.0
+    ]
+  },
+  "version": "bbfae7e4",
+  "bytes": 47096,
+  "triangles": 8626
+}

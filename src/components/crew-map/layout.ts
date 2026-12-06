@@ -6,7 +6,7 @@
  * L'équipage forme le cœur du graphe : Luffy au centre, les neuf autres en couronne.
  * Les autres personnages se rangent autour, attirés par leur camp et par leurs liens.
  */
-import { CHARACTERS, CREW_IDS, RELATIONS, type GroupId, type RelationType } from "@/data/crew-map";
+import { CHARACTERS, CREW_IDS, RELATIONS, type GroupId, type MapCharacter, type RelationType } from "@/data/crew-map";
 import { hash, rng } from "./math";
 
 export interface Vec3 {
@@ -39,9 +39,20 @@ const CREW_RING = 17;
 /** Écrasement en profondeur : le graphe se lit bien de face et garde du relief quand on le pivote. */
 const DEPTH = 0.55;
 
+/** Rayon d'un nœud : son portrait est un disque de ce rayon. La mise en page s'en sert pour que les portraits ne se chevauchent pas. */
+export function nodeRadius(c: Pick<MapCharacter, "id" | "weight">): number {
+  return c.id === "luffy" ? 3.1 : c.weight === 3 ? 2.4 : c.weight === 2 ? 1.8 : 1.4;
+}
+
+/** Marge entre deux portraits (anneau de couleur compris). */
+const NODE_PAD = 1.3;
+/** Dans la relaxation finale, la profondeur compte moitié moins : le graphe se lit de face. */
+const Z_WEIGHT = 0.5;
+
 interface Body {
   id: string;
   mass: number;
+  radius: number;
   pos: Vec3;
   vel: Vec3;
   force: Vec3;
@@ -85,6 +96,7 @@ export function computeLayout(): Map<string, Vec3> {
     const body: Body = {
       id: c.id,
       mass: c.weight === 3 ? 3 : c.weight === 2 ? 1.8 : 1,
+      radius: nodeRadius(c),
       pos,
       vel: { x: 0, y: 0, z: 0 },
       force: { x: 0, y: 0, z: 0 },
@@ -166,10 +178,9 @@ export function computeLayout(): Map<string, Vec3> {
     }
   }
 
-  // Écrasement en profondeur, puis relaxation finale : aucune paire de nœuds ne doit se chevaucher.
+  // Écrasement en profondeur, puis relaxation finale : aucune paire de portraits ne doit se chevaucher.
   for (const body of bodies) body.pos.z *= DEPTH;
-  const MIN_GAP = 4.6;
-  for (let pass = 0; pass < 30; pass++) {
+  for (let pass = 0; pass < 40; pass++) {
     let moved = false;
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
@@ -178,10 +189,11 @@ export function computeLayout(): Map<string, Vec3> {
         const dx = a.pos.x - b.pos.x;
         const dy = a.pos.y - b.pos.y;
         const dz = a.pos.z - b.pos.z;
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
-        if (d >= MIN_GAP) continue;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz * Z_WEIGHT * Z_WEIGHT) + 1e-6;
+        const gap = a.radius + b.radius + NODE_PAD;
+        if (d >= gap) continue;
         moved = true;
-        const push = (MIN_GAP - d) / 2;
+        const push = (gap - d) / 2;
         const share = a.pinned ? 0 : b.pinned ? 2 : 1;
         const shareB = b.pinned ? 0 : a.pinned ? 2 : 1;
         a.pos.x += (dx / d) * push * share;

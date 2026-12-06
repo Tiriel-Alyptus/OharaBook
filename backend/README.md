@@ -51,6 +51,15 @@ node backend/build-arc-art.mjs          # écrit backend/dist/covers/arcs/
 scp -r backend/dist/covers/arcs ubuntu@<vps>:/var/www/ohara-api/covers/
 ```
 
+**Portraits des personnages** (carte de l'équipage, `/portraits/<id>.webp`) : bustes de 192 × 192 px recadrés depuis les illustrations d'[AniList](https://anilist.co) (API GraphQL publique, sans clé). La fiche AniList de chaque personnage et les recadrages particuliers sont dans `backend/character-portraits.json` ; les originaux téléchargés sont gardés dans `backend/dist/.cache/anilist/`. Le site réécrit `/portraits/*` vers `<OHARA_IMAGES_URL>/covers/characters/*` (même origine, indispensable pour les textures WebGL) ; tant qu'une image manque, la pastille retombe sur les initiales.
+
+```bash
+node backend/build-character-portraits.mjs   # écrit backend/dist/covers/characters/
+scp -r backend/dist/covers/characters ubuntu@<vps>:/var/www/ohara-api/covers/
+```
+
+Nouveau personnage sur la carte : l'ajouter dans `src/data/crew-map/characters.ts`, renseigner son identifiant AniList dans `backend/character-portraits.json`, relancer le script puis renvoyer le dossier.
+
 Pensez aussi à mettre à jour `chapterCount` de One Piece dans `src/data/catalog.json`.
 
 **Config nginx / secrets** (sur le VPS) :

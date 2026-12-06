@@ -28,7 +28,7 @@ import {
 } from "@/data/crew-map";
 import { cn } from "@/lib/cn";
 import { chapterHref } from "@/lib/routes";
-import { initials } from "./three-utils";
+import { Portrait } from "./Portrait";
 import type { Selection, ViewMode } from "./types";
 
 const REGIONS: Record<Region, string> = {
@@ -53,21 +53,9 @@ interface MapPanelProps {
   onHighlight: (selection: Selection | null) => void;
 }
 
-/** Pastille ronde aux initiales, bordée de la couleur de la position envers l'équipage. */
-function Badge({ name, stance, size = "md" }: { name: string; stance: Stance; size?: "md" | "lg" }) {
-  const color = STANCES[stance].color;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center rounded-full border-2 bg-bg-primary font-bold text-text-primary",
-        size === "lg" ? "size-14 text-lg" : "size-9 text-xs",
-      )}
-      style={{ borderColor: color, boxShadow: `0 0 14px ${color}55` }}
-    >
-      {initials(name)}
-    </span>
-  );
+/** Pastille ronde avec le portrait du personnage (ses initiales si l'image manque), bordée de la couleur de sa position envers l'équipage. */
+function Badge({ id, name, stance, size = "md" }: { id: string; name: string; stance: Stance; size?: "md" | "lg" }) {
+  return <Portrait id={id} name={name} color={STANCES[stance].color} className={size === "lg" ? "size-16 text-xl" : "size-10 text-xs"} />;
 }
 
 function StanceTag({ stance }: { stance: Stance }) {
@@ -159,7 +147,7 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
           onClick={() => onSelect(sel, { focus: true })}
           onHighlight={(on) => onHighlight(on ? sel : null)}
         >
-          <Badge name={name} stance={stanceOf(c.id)} />
+          <Badge id={c.id} name={name} stance={stanceOf(c.id)} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-text-primary">{name}</span>
             <span className="block truncate text-xs text-text-muted">{roleAt(c, chapter)}</span>
@@ -218,7 +206,7 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
     return (
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-4">
-          <Badge name={name} stance={stance} size="lg" />
+          <Badge id={id} name={name} stance={stance} size="lg" />
           <div className="min-w-0">
             <h3 className="text-2xl font-black leading-tight tracking-hero text-text-primary">{name}</h3>
             <p className="text-sm text-text-muted">{roleAt(c, chapter)}</p>
@@ -259,7 +247,7 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
             leftIcon={<Network className="size-4" />}
             onClick={() => onSelect({ kind: "character", id }, { focus: true, tab: "relations" })}
           >
-            Voir ses liens dans le graphe
+            Voir ses liens
           </Button>
         )}
 
@@ -275,7 +263,7 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
                 return (
                   <li key={other.id}>
                     <Row onClick={() => onSelect(sel, { focus: true })} onHighlight={(on) => onHighlight(on ? sel : null)}>
-                      <Badge name={otherName} stance={stanceOf(other.id)} />
+                      <Badge id={other.id} name={otherName} stance={stanceOf(other.id)} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-text-primary">{otherName}</span>
                         <span className="block text-xs" style={{ color }}>

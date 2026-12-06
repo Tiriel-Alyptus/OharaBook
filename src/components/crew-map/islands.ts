@@ -1,13 +1,21 @@
 /**
- * Un décor low-poly par type de lieu. Chaque île est dessinée à partir de ce que le lecteur a vu
- * à la première visite : paysage, architecture, ambiance. Aucun personnage n'y figure.
+ * Décors low-poly des lieux. Chaque île est dessinée à partir de ce que le lecteur a vu à la première visite :
+ * paysage, architecture, ambiance. Aucun personnage n'y figure.
+ *
+ * Les îles sont modelées une à une dans Blender (`tools/islands`) et chargées à la demande. Un lieu qui n'a pas
+ * encore son modèle, ou dont le fichier n'arrive pas, garde le décor générique de son type, bâti ici.
  */
 import * as THREE from "three";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MapPlace, PlaceKind } from "@/data/crew-map";
+import { ISLAND_MODELS } from "@/data/crew-map/island-models";
 import { hash } from "./math";
 import {
   Kit,
   PALETTE as P,
+  disposeGroup,
+  islandMaterials,
   boat,
   dock,
   house,
@@ -17,15 +25,22 @@ import {
   scatter,
   tower,
   tree,
+  type Coast,
   type GroundSpec,
 } from "./kit";
 
 export interface Island {
   group: THREE.Group;
+  /** Rive du sol, pour y faire lécher l'eau ; nulle quand le décor n'a pas de terre. */
+  coast: Coast | null;
   /** Rayon approximatif de l'emprise au sol, en unités locales. */
   radius: number;
   /** Hauteur approximative, pour poser étiquettes et zones de survol. */
   top: number;
+  /** Vrai tant que le modèle n'est pas arrivé : le groupe est encore vide. */
+  pending: boolean;
+  /** Abandonne le chargement en cours (île retirée avant l'arrivée de son modèle). */
+  cancel(): void;
 }
 
 const ground = (r: number, h: number, top: string, shore: string): GroundSpec => ({ r, h, top, shore });
@@ -491,11 +506,87 @@ const SIZE: Partial<Record<PlaceKind, { radius: number; top: number }>> = {
 const DEFAULT_SIZE = { radius: 8.2, top: 4 };
 
 /** Rayon au sol d'un décor, avant mise à l'échelle sur la carte. */
-export const islandRadius = (kind: PlaceKind): number => (SIZE[kind] ?? DEFAULT_SIZE).radius;
+export const islandRadius = (place: MapPlace): number =>
+  (ISLAND_MODELS[place.id] ?? SIZE[place.kind] ?? DEFAULT_SIZE).radius;
 
-export function buildIsland(place: MapPlace): Island {
+/** Vrai si le lieu a son île modelée dans Blender. */
+export const hasIslandModel = (id: string): boolean => id in ISLAND_MODELS;
+
+/** Décor générique du type de lieu, bâti sur place. */
+function buildGeneric(place: MapPlace) {
   const kit = new Kit(hash(place.id));
   BUILD[place.kind](kit, place.id);
-  const size = SIZE[place.kind] ?? DEFAULT_SIZE;
-  return { group: kit.build(), ...size };
+  return { group: kit.build(), coast: kit.coast, ...(SIZE[place.kind] ?? DEFAULT_SIZE) };
+}
+
+let loader: GLTFLoader | null = null;
+
+/** Un seul chargeur pour toutes les îles : le décodeur Draco (public/draco) n'est téléchargé qu'une fois. */
+function modelLoader() {
+  if (!loader) {
+    const draco = new DRACOLoader().setDecoderPath("/draco/");
+    draco.setDecoderConfig({ type: "wasm" });
+    loader = new GLTFLoader().setDRACOLoader(draco);
+  }
+  return loader;
+}
+
+type Bucket = keyof typeof islandMaterials;
+
+/**
+ * Charge le modèle d'une île : un maillage par matière (`lit`, `glow`, `glass`), coloré par sommet.
+ * Le fichier ne porte ni normales ni textures : on lui rend les matériaux communs de la carte.
+ */
+async function loadModel(id: string, version: string): Promise<THREE.Mesh[]> {
+  const gltf = await modelLoader().loadAsync(`/models/islands/${id}.glb?v=${version}`);
+  const meshes: THREE.Mesh[] = [];
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((object) => {
+    const source = object as THREE.Mesh;
+    if (!source.isMesh) return;
+    const loaded = source.material as THREE.Material;
+    const bucket: Bucket = loaded.name in islandMaterials ? (loaded.name as Bucket) : "lit";
+    loaded.dispose();
+    const geometry = source.geometry;
+    geometry.applyMatrix4(source.matrixWorld);
+    geometry.deleteAttribute("normal");
+    geometry.deleteAttribute("uv");
+    const mesh = new THREE.Mesh(geometry, islandMaterials[bucket]);
+    if (bucket === "glass") mesh.renderOrder = 2;
+    meshes.push(mesh);
+  });
+  return meshes;
+}
+
+export function buildIsland(place: MapPlace): Island {
+  const model = ISLAND_MODELS[place.id];
+  if (!model) return { ...buildGeneric(place), pending: false, cancel() {} };
+
+  let cancelled = false;
+  const island: Island = {
+    group: new THREE.Group(),
+    coast: model.coast,
+    radius: model.radius,
+    top: model.top,
+    pending: true,
+    cancel() {
+      cancelled = true;
+    },
+  };
+  loadModel(place.id, model.version)
+    .catch(() => {
+      // Fichier absent ou illisible : le décor générique, ramené au gabarit du modèle.
+      const generic = buildGeneric(place);
+      generic.group.scale.setScalar(model.radius / generic.radius);
+      return [generic.group as THREE.Object3D];
+    })
+    .then((parts) => {
+      if (cancelled) {
+        for (const part of parts) disposeGroup(part);
+        return;
+      }
+      island.group.add(...parts);
+      island.pending = false;
+    });
+  return island;
 }

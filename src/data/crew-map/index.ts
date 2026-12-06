@@ -5,6 +5,7 @@ import type { GroupId, MapCharacter, MapPlace, MapRelation, RelationType, Stance
 
 export * from "./types";
 export * from "./ships";
+export * from "./portraits";
 export { PLACES, RED_LINE_X, VISITS } from "./places";
 export { CHARACTERS } from "./characters";
 export { RELATIONS } from "./relations";

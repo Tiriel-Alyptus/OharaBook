@@ -13,6 +13,7 @@ import {
   RED_LINE_X,
   STANCES,
   nameAt,
+  portraitUrl,
   shipAt,
   stancesAt,
   visitsAt,
@@ -21,7 +22,7 @@ import {
   type ShipId,
   type Visit,
 } from "@/data/crew-map";
-import { buildIsland, islandRadius, type Island } from "./islands";
+import { buildIsland, hasIslandModel, islandRadius, type Island } from "./islands";
 import { Kit, PALETTE, islandMaterials } from "./kit";
 import { clamp, damp, easeOutBack, hash, smoothstep } from "./math";
 import { HULLS, disposeHull, hasHull, loadHullModel } from "./ships";
@@ -37,6 +38,14 @@ const MASK_H = Math.round((BOUNDS.maxZ - BOUNDS.minZ) * PPU);
 const REVEAL = 30;
 const CORRIDOR = 7;
 const FOG_Y = 6.5;
+/** Durée, en secondes, d'une boucle complète de l'animation de l'eau. */
+const WATER_PERIOD = 120;
+/** Instant de l'animation à l'ouverture de la carte. */
+const WATER_START = 37;
+/** Vitesse de l'eau quand le visiteur a demandé moins de mouvement : elle ralentit sans s'arrêter (c'est un décor, sans clignotement). */
+const WATER_CALM = 0.3;
+/** Largeur de mer, au-delà de la rive, où l'écume d'une île peut s'étendre (unités locales de l'île). */
+const SHORE_REACH = 3.4;
 const DEFAULT_DISTANCE = 82;
 /** Inclinaison de la vue d'ensemble (0 = à la verticale). */
 const OVERVIEW_POLAR = 0.66;
@@ -76,35 +85,169 @@ void main(){
 }
 `;
 
+/**
+ * Horloge de l'eau : `uWater` va de 0 à `PERIOD` puis repart de 0. Toutes les vagues y font un nombre entier de cycles,
+ * si bien que le retour à zéro ne se voit pas, et que les sinus ne travaillent jamais sur de grands nombres
+ * (les GPU de téléphone y perdent vite en précision).
+ */
+const WATER = /* glsl */ `
+const float TAU = 6.28318530718;
+const float PERIOD = ${WATER_PERIOD.toFixed(1)};
+`;
+
 const SEA_FRAGMENT = /* glsl */ `
-uniform float uTime;
+uniform float uWater;
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uLine;
+uniform vec3 uGlint;
 uniform vec3 uBg;
 uniform vec3 uCam;
+uniform sampler2D uMask;
+uniform vec4 uBounds;
 varying vec3 vWorld;
 ${NOISE}
+${WATER}
+
+// Une houle : renvoie sa hauteur (de -1 à 1), ajoute sa pente à g et son poids à w. « cycles » est le nombre de crêtes
+// qui passent en un point pendant une boucle d'animation. La houle s'efface quand ses crêtes se resserrent à quelques
+// pixels : au dézoom, l'eau reste calme au lieu de scintiller.
+float swell(vec2 p, vec2 dir, float len, float cycles, float amp, float px, inout vec2 g, inout float w){
+  float a = amp * (1.0 - smoothstep(0.1, 0.34, px / len));
+  float k = TAU / len;
+  float ph = k * dot(p, dir) - TAU * cycles * uWater / PERIOD;
+  g += a * k * cos(ph) * dir;
+  w += a;
+  return a * sin(ph);
+}
+
+// Une ligne d'eau : crêtes parallèles espacées de « len », infléchies et coupées en tronçons par deux bruits lents.
+// Les crêtes roulent dans le sens de « dir » ; « seed » décale les bruits pour que chaque couche ait son dessin.
+float waterLine(vec2 q, vec2 dir, float len, float cycles, float wobble, float seed, float px, vec2 turn){
+  float ph = dot(q, dir) / len + (vnoise(q * 0.085 + seed) - 0.5) * 2.0 * wobble - cycles * uWater / PERIOD;
+  // Largeur d'un pixel, en cycles : le trait ne devient jamais plus fin qu'un pixel.
+  float w = max(0.06, px / len * 1.2);
+  float line = (1.0 - smoothstep(0.0, w, abs(fract(ph + 0.5) - 0.5))) * min(1.0, 0.06 / w);
+  // Tronçons de l'ordre de l'espacement des crêtes : les lignes fines se découpent en traits courts, les larges restent longues.
+  float cut = smoothstep(0.4, 0.72, vnoise(q * (0.9 / len) + turn * 1.8 + seed * 3.0));
+  return line * cut * (1.0 - smoothstep(0.1, 0.3, px / len));
+}
+
 void main(){
   vec2 p = vWorld.xz;
-  float lat = exp(-pow((p.y + 6.0) / 52.0, 2.0));
-  float n = fbm(p * 0.018);
-  vec3 col = mix(uDeep, uShallow, clamp(lat * 0.55 + n * 0.5, 0.0, 1.0));
-  float w1 = fbm(p * vec2(0.22, 0.34) + vec2(uTime * 0.045, uTime * 0.02));
-  float w2 = fbm(p * vec2(0.55, 0.75) - vec2(uTime * 0.03, uTime * 0.05));
-  float crest = smoothstep(0.57, 0.63, w1) * (1.0 - smoothstep(0.63, 0.72, w1));
-  col += uLine * crest * 0.2 + uLine * smoothstep(0.62, 0.72, w2) * 0.05;
-  vec2 q = p / 10.0;
-  vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
-  float minor = 1.0 - min(min(g.x, g.y), 1.0);
-  vec2 q5 = p / 50.0;
-  vec2 g5 = abs(fract(q5 - 0.5) - 0.5) / fwidth(q5);
-  float major = 1.0 - min(min(g5.x, g5.y), 1.0);
-  col += uLine * (minor * 0.045 + major * 0.13);
+  // Les dérivées d'écran ne sont définies qu'en dehors des branches : on les prend d'abord.
+  vec2 fw = fwidth(p);
+  // Surface d'eau couverte par un pixel, dans la direction où elle est la plus grande.
+  float px = max(fw.x, fw.y);
+  vec2 uv = (p - uBounds.xy) / (uBounds.zw - uBounds.xy);
+  float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  float seen = texture2D(uMask, uv).r * inside;
+
+  vec3 col = mix(uDeep, uShallow, 0.4);
+  // Sous le brouillard (opaque à 98 %), l'eau ne se voit pas : on ne la dessine que là où il est levé. Cela épargne
+  // l'essentiel du travail du GPU, surtout sur téléphone où la carte est surtout couverte au début de la lecture.
+  if (seen > 0.02) {
+    float lap = TAU * uWater / PERIOD;
+    vec2 turn = vec2(cos(lap), sin(lap));
+
+    // Teinte : plus profonde vers les bords, plus claire au milieu ; elle respire très lentement.
+    float lat = exp(-pow((p.y + 6.0) / 52.0, 2.0));
+    float n = fbm(p * 0.018 + turn * 0.2);
+    col = mix(uDeep, uShallow, clamp(lat * 0.55 + n * 0.5, 0.0, 1.0));
+
+    // Surface : quatre houles qui se croisent, infléchies par un bruit lent pour ne jamais former une grille.
+    vec2 bend = vec2(vnoise(p * 0.07 + turn * 1.3), vnoise(p * 0.07 + 31.7 - turn.yx * 1.3)) - 0.5;
+    vec2 q = p + bend * 6.0;
+    vec2 slope = vec2(0.0);
+    float weight = 0.0;
+    float h = 0.0;
+    // La première houle domine : ses crêtes, presque parallèles à l'horizon, roulent vers le bas de l'écran.
+    h += swell(q, vec2( 0.259,  0.966), 8.5, 14.0, 1.00, px, slope, weight);
+    h += swell(q, vec2(-0.643,  0.766), 5.6, 14.0, 0.50, px, slope, weight);
+    h += swell(q, vec2( 0.848,  0.530), 3.3, 30.0, 0.28, px, slope, weight);
+    h += swell(q, vec2(-0.342,  0.940), 2.0, 50.0, 0.16, px, slope, weight);
+    float hn = h / max(weight, 0.001);
+
+    // Par séries : de larges bandes plus actives glissent sur la mer.
+    float surge = 0.55 + 0.45 * sin(TAU * (dot(p, vec2(0.62, 0.78)) / 43.0 - 3.0 * uWater / PERIOD));
+
+    // Lignes d'eau : fines crêtes qui roulent vers le spectateur, découpées en tronçons par un bruit lent.
+    float lines = waterLine(q, vec2( 0.200, 0.980), 11.0, 11.0, 0.25, 0.0, px, turn) * 0.14
+                + waterLine(q, vec2( 0.450, 0.893), 4.6, 26.0, 0.30, 7.0, px, turn) * 0.30
+                + waterLine(q, vec2(-0.300, 0.954), 3.0, 40.0, 0.35, 19.0, px, turn) * 0.20;
+    // Relief doux de la houle, et un peu d'écume sur ses crêtes les plus hautes.
+    float froth = smoothstep(0.72, 0.96, hn) * smoothstep(0.4, 0.7, vnoise(q * 0.17 + turn * 2.0));
+    col += (uShallow - uDeep) * 0.3 * hn;
+    col += uLine * lines * surge;
+    col += uGlint * froth * 0.12 * surge;
+
+    // Éclats de soleil, nets : ils naissent et meurent sur les pentes qui font face au soleil.
+    vec3 nrm = normalize(vec3(-slope.x * 0.3, 1.0, -slope.y * 0.3));
+    float glint = smoothstep(0.9975, 0.9992, dot(nrm, normalize(vec3(-0.3, 1.0, 0.35)))) * (1.0 - smoothstep(0.12, 0.4, px));
+    col += uGlint * glint * 0.7;
+
+    // Quadrillage de la carte, vu à travers l'eau : il ondule avec la houle.
+    vec2 gp = p + slope * 0.12;
+    vec2 g10 = abs(fract(gp / 10.0 - 0.5) - 0.5) / (fw / 10.0);
+    float minor = 1.0 - min(min(g10.x, g10.y), 1.0);
+    vec2 g50 = abs(fract(gp / 50.0 - 0.5) - 0.5) / (fw / 50.0);
+    float major = 1.0 - min(min(g50.x, g50.y), 1.0);
+    col += uLine * (minor * 0.045 + major * 0.13);
+  }
+
   // La mer s'efface dans le lointain ; plus la caméra est haute, plus ce lointain recule.
   float dist = distance(p, uCam.xz);
   col = mix(col, uBg, smoothstep(150.0 + uCam.y * 1.1, 340.0 + uCam.y * 2.0, dist));
   gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+const SHORE_VERTEX = /* glsl */ `
+varying vec2 vLocal;
+void main(){
+  vLocal = position.xz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+/**
+ * Écume d'une île, dessinée dans son repère : la rive est retracée avec les mêmes sinusoïdes que le sol (voir `Kit.ground`),
+ * puis la mer vient lécher la grève et envoie quelques rides vers le large.
+ */
+const SHORE_FRAGMENT = /* glsl */ `
+uniform float uWater;
+uniform float uShore;
+uniform float uBoost;
+uniform float uSeed;
+uniform vec3 uAmp;
+uniform vec3 uPhase;
+uniform vec3 uFoam;
+varying vec2 vLocal;
+${NOISE}
+${WATER}
+void main(){
+  float a = atan(vLocal.x, vLocal.y + 1e-4);
+  float shore = uShore * (1.0 + uAmp.x * sin(2.0 * a + uPhase.x) + uAmp.y * sin(3.0 * a + uPhase.y) + uAmp.z * sin(5.0 * a + uPhase.z));
+  // Distance à la rive, vers le large.
+  float d = length(vLocal) - shore;
+  float t = uWater / PERIOD;
+  vec2 turn = vec2(cos(TAU * t), sin(TAU * t));
+  // L'écume se déchire en plaques qui dérivent lentement le long de la rive.
+  float torn = vnoise(vLocal * 0.8 + turn * 1.6 + uSeed * 40.0);
+
+  // La mer avance et recule sur la grève.
+  float tide = 0.5 + 0.5 * sin(TAU * (5.0 * t + uSeed) + 2.0 * a);
+  float rim = (1.0 - smoothstep(0.0, 0.25 + 0.55 * tide, d)) * smoothstep(-0.3, 0.0, d);
+
+  // Rides qui s'éloignent de la rive en s'estompant.
+  float ph = d / 1.15 - 30.0 * t + uSeed;
+  float aa = fwidth(ph);
+  float ring = (1.0 - smoothstep(0.05, 0.16 + aa, abs(fract(ph + 0.5) - 0.5))) * (1.0 - smoothstep(0.25, 0.6, aa));
+  float reach = smoothstep(0.15, 0.7, d) * (1.0 - smoothstep(0.6, 3.2, d));
+
+  float alpha = rim * (0.3 + 0.45 * torn) + ring * reach * 0.55 * smoothstep(0.25, 0.65, torn);
+  gl_FragColor = vec4(uFoam, clamp(alpha * (1.0 + 0.8 * uBoost), 0.0, 1.0));
   #include <colorspace_fragment>
 }
 `;
@@ -187,7 +330,14 @@ interface RouteData {
 }
 
 /** Échelle d'une île : bornée par l'espace que lui laissent ses voisines. */
-const islandScale = (id: string, radius: number) => clamp((0.46 * (NEAREST.get(id) ?? 30)) / radius, 0.5, 1.05);
+// Les îles modelées sont plus ramassées et plus hautes que les décors génériques : elles peuvent grossir davantage
+// (jusqu'à la même emprise, 8,6 unités de rayon), mais gardent un peu plus de mer entre elles.
+const islandScale = (id: string, radius: number) => {
+  const nearest = NEAREST.get(id) ?? 30;
+  return hasIslandModel(id)
+    ? clamp((0.42 * nearest) / radius, 0.5, Math.min(1.3, 8.6 / radius))
+    : clamp((0.46 * nearest) / radius, 0.5, 1.05);
+};
 
 /** Point d'amarrage : sur la rive, du côté d'où vient le bateau (à défaut, côté sud, face à la caméra). */
 function dockPoint(place: MapPlace, from?: MapPlace): THREE.Vector3 {
@@ -202,7 +352,7 @@ function dockPoint(place: MapPlace, from?: MapPlace): THREE.Vector3 {
     dz /= len;
   }
   // Le contour irrégulier du sol déborde de jusqu'à 27 % du rayon nominal.
-  const radius = islandRadius(place.kind);
+  const radius = islandRadius(place);
   const reach = radius * islandScale(place.id, radius) * 1.3 + 1.2;
   return new THREE.Vector3(place.x + dx * reach, 0.55, place.z + dz * reach);
 }
@@ -253,6 +403,8 @@ interface IslandEntry {
   hit: THREE.Mesh;
   ring: THREE.Mesh;
   ringMaterial: THREE.MeshBasicMaterial;
+  /** Écume qui lèche la rive ; absente des décors sans terre. */
+  foam: THREE.ShaderMaterial | null;
   halo: THREE.Mesh;
   label: CSS2DObject;
   chip: HTMLElement;
@@ -261,6 +413,8 @@ interface IslandEntry {
   slot: LabelSlot;
   hover: number;
   select: number;
+  /** Éclosion du décor quand son modèle arrive après l'île (0 = pas encore là, 1 = en place). */
+  grow: number;
 }
 
 /** Distance de chaque lieu à son plus proche voisin : borne la taille des îles. */
@@ -325,6 +479,8 @@ export class WorldView implements MapView {
   private readonly mask: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; texture: THREE.CanvasTexture };
   private readonly seaUniforms: Record<string, THREE.IUniform>;
   private readonly fogUniforms: Record<string, THREE.IUniform>;
+  /** Horloge de l'eau, partagée par la mer et l'écume des îles (voir `WATER_PERIOD`). */
+  private readonly waterTime: THREE.IUniform<number> = { value: WATER_START };
   private readonly routeMeshes: THREE.Mesh[] = [];
   private readonly routeUniforms: Array<Record<string, THREE.IUniform>> = [];
   private readonly shipGroup: THREE.Group;
@@ -382,23 +538,8 @@ export class WorldView implements MapView {
     rim.position.set(60, 40, -90);
     this.scene.add(rim);
 
-    // Mer.
-    this.seaUniforms = {
-      uTime: { value: 0 },
-      uDeep: { value: new THREE.Color("#06101c") },
-      uShallow: { value: new THREE.Color("#0f3552") },
-      uLine: { value: new THREE.Color("#4fa3d8") },
-      uBg: { value: bg },
-      uCam: { value: new THREE.Vector3() },
-    };
-    const sea = new THREE.Mesh(
-      new THREE.PlaneGeometry(3200, 2200).rotateX(-Math.PI / 2),
-      new THREE.ShaderMaterial({ uniforms: this.seaUniforms, vertexShader: WORLD_VERTEX, fragmentShader: SEA_FRAGMENT }),
-    );
-    sea.position.set(-20, 0, -10);
-    this.scene.add(sea);
-
-    // Brouillard des zones inexplorées : le masque est redessiné à mesure que le bateau avance.
+    // Masque des zones explorées : redessiné à mesure que le bateau avance. Le brouillard s'en sert pour se lever,
+    // et la mer pour ne dessiner l'eau que là où on la voit.
     const canvas = document.createElement("canvas");
     canvas.width = MASK_W;
     canvas.height = MASK_H;
@@ -408,9 +549,31 @@ export class WorldView implements MapView {
     // La première ligne du canevas correspond à `minZ` : pas de retournement vertical.
     texture.flipY = false;
     this.mask = { canvas, ctx: canvas.getContext("2d")!, texture };
+    const bounds = new THREE.Vector4(BOUNDS.minX, BOUNDS.minZ, BOUNDS.maxX, BOUNDS.maxZ);
+
+    // Mer.
+    this.seaUniforms = {
+      uWater: this.waterTime,
+      uDeep: { value: new THREE.Color("#06101c") },
+      uShallow: { value: new THREE.Color("#0f3552") },
+      uLine: { value: new THREE.Color("#4fa3d8") },
+      uGlint: { value: new THREE.Color("#d8f0ff") },
+      uBg: { value: bg },
+      uCam: { value: new THREE.Vector3() },
+      uMask: { value: texture },
+      uBounds: { value: bounds },
+    };
+    const sea = new THREE.Mesh(
+      new THREE.PlaneGeometry(3200, 2200).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({ uniforms: this.seaUniforms, vertexShader: WORLD_VERTEX, fragmentShader: SEA_FRAGMENT }),
+    );
+    sea.position.set(-20, 0, -10);
+    this.scene.add(sea);
+
+    // Brouillard des zones inexplorées.
     this.fogUniforms = {
       uMask: { value: texture },
-      uBounds: { value: new THREE.Vector4(BOUNDS.minX, BOUNDS.minZ, BOUNDS.maxX, BOUNDS.maxZ) },
+      uBounds: { value: bounds },
       uTime: { value: 0 },
       uFog: { value: new THREE.Color("#05080f") },
       uEdge: { value: new THREE.Color("#e9b84a") },
@@ -758,6 +921,43 @@ export class WorldView implements MapView {
     halo.position.y = 0.05;
     root.add(halo);
 
+    // Écume : la mer lèche la rive et envoie quelques rides vers le large. La terre la recouvre côté île (test de profondeur).
+    let foam: THREE.ShaderMaterial | null = null;
+    const coast = island.coast;
+    if (coast) {
+      foam = new THREE.ShaderMaterial({
+        uniforms: {
+          uWater: this.waterTime,
+          uShore: { value: coast.radius },
+          uAmp: { value: new THREE.Vector3(...coast.amp) },
+          uPhase: { value: new THREE.Vector3(...coast.phase) },
+          uFoam: { value: FOAM },
+          // Chaque île a son propre rythme : les rides ne partent pas toutes en même temps.
+          uSeed: { value: (hash(place.id) % 997) / 997 },
+          uBoost: { value: 0 },
+        },
+        vertexShader: SHORE_VERTEX,
+        fragmentShader: SHORE_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      const band = new THREE.Mesh(
+        new THREE.RingGeometry(
+          coast.radius * 0.7,
+          coast.radius * (1 + coast.amp[0] + coast.amp[1] + coast.amp[2]) + SHORE_REACH,
+          72,
+          1,
+        ).rotateX(-Math.PI / 2),
+        foam,
+      );
+      band.position.y = 0.06;
+      band.renderOrder = 1;
+      root.add(band);
+    }
+
     const ringMaterial = new THREE.MeshBasicMaterial({ color: "#cfeaff", transparent: true, opacity: 0.16, depthWrite: false });
     const ring = new THREE.Mesh(new THREE.RingGeometry(island.radius * 1.08, island.radius * 1.22, 56).rotateX(-Math.PI / 2), ringMaterial);
     ring.position.y = 0.08;
@@ -820,6 +1020,7 @@ export class WorldView implements MapView {
       hit,
       ring,
       ringMaterial,
+      foam,
       halo,
       label,
       chip,
@@ -828,12 +1029,14 @@ export class WorldView implements MapView {
       slot: { el: chip, world: label.position, priority: 0, wanted: false },
       hover: 0,
       select: 0,
+      grow: island.pending ? 0 : 1,
     };
     this.islands.set(place.id, entry);
     return entry;
   }
 
   private removeIsland(entry: IslandEntry) {
+    entry.island.cancel();
     this.scene.remove(entry.root, entry.hit, entry.label);
     disposeTree(entry.root);
     entry.hit.geometry.dispose();
@@ -887,7 +1090,17 @@ export class WorldView implements MapView {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "cm-avatar";
-      chip.textContent = initials(name);
+      // Portrait du personnage ; ses initiales prennent le relais si l'image est introuvable.
+      const portrait = new Image(96, 96);
+      portrait.alt = "";
+      portrait.decoding = "async";
+      portrait.draggable = false;
+      portrait.addEventListener("error", () => {
+        portrait.remove();
+        chip.textContent = initials(name);
+      });
+      portrait.src = portraitUrl(character.id);
+      chip.append(portrait);
       chip.title = name;
       chip.setAttribute("aria-label", name);
       chip.dataset.active = String(this.selection?.kind === "character" && this.selection.id === character.id);
@@ -970,10 +1183,11 @@ export class WorldView implements MapView {
 
   update(dt: number, time: number) {
     const camera = this.host.camera;
-    this.seaUniforms.uTime.value = time;
+    const reduced = this.host.reducedMotion;
+    // L'horloge de l'eau reboucle (voir WATER_PERIOD). Elle avance de dt et non de `time` : changer de vitesse ne fait pas sauter la mer.
+    this.waterTime.value = (this.waterTime.value + dt * (reduced ? WATER_CALM : 1)) % WATER_PERIOD;
     this.fogUniforms.uTime.value = time;
     (this.seaUniforms.uCam.value as THREE.Vector3).copy(camera.position);
-    const reduced = this.host.reducedMotion;
 
     // Le bateau avance vers la fin de la route connue (ou recule si le lecteur remonte le temps).
     const gap = this.targetDist - this.shipDist;
@@ -1046,6 +1260,10 @@ export class WorldView implements MapView {
       const s = Math.max(0.001, entry.scale) * entry.base;
       entry.root.visible = entry.scale > 0.004;
       entry.root.scale.setScalar(s);
+      if (entry.grow < 1 && !entry.island.pending) {
+        entry.grow = Math.min(1, entry.grow + dt * 2.6);
+        entry.island.group.scale.setScalar(Math.max(0.001, easeOutBack(entry.grow)));
+      }
       const hoverTarget = entry.place.id === this.hovered || entry.place.id === highlighted ? 1 : 0;
       entry.hover = damp(entry.hover, hoverTarget, 14, dt);
       entry.select = damp(entry.select, entry.place.id === selected ? 1 : 0, 10, dt);
@@ -1053,6 +1271,8 @@ export class WorldView implements MapView {
       entry.ringMaterial.color.copy(entry.select > 0.5 ? GOLD : FOAM);
       entry.ringMaterial.opacity = 0.14 + 0.4 * entry.hover + (0.55 + pulse) * entry.select;
       entry.ring.scale.setScalar(1 + 0.04 * entry.hover + 0.07 * entry.select);
+      // L'écume s'avive quand l'île est survolée ou sélectionnée.
+      if (entry.foam) entry.foam.uniforms.uBoost.value = 0.5 * entry.hover + 0.8 * entry.select;
       entry.halo.visible = entry.root.visible;
       entry.label.visible = entry.scale > 0.6;
       entry.slot.wanted = entry.label.visible;

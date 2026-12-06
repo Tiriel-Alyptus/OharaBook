@@ -13,6 +13,7 @@ import {
   STANCES,
   groupAt,
   nameAt,
+  portraitUrl,
   relationsAt,
   roleAt,
   stancesAt,
@@ -21,12 +22,14 @@ import {
   type RelationType,
   type Stance,
 } from "@/data/crew-map";
-import { computeLayout } from "./layout";
+import { computeLayout, nodeRadius } from "./layout";
 import { clamp, damp, hash, rng } from "./math";
-import { declutter, disposeTree, glowTexture, type LabelSlot } from "./three-utils";
+import { declutter, disposeTree, glowTexture, initials, type LabelSlot } from "./three-utils";
 import type { MapView, RelationFilters, Selection, StageHost } from "./types";
 
 const TAU = Math.PI * 2;
+/** Diamètre de l'anneau de couleur, en rayons de portrait. */
+const RING_SCALE = 2.3;
 const TUBE_SEGMENTS = 14;
 const TUBE_SIDES = 5;
 const EDGE_RADIUS = 0.12;
@@ -90,8 +93,10 @@ interface NodeEntry {
   group: THREE.Group;
   position: THREE.Vector3;
   radius: number;
-  core: THREE.Mesh;
-  coreMaterial: THREE.MeshStandardMaterial;
+  portrait: THREE.Sprite;
+  portraitMaterial: THREE.SpriteMaterial;
+  ring: THREE.Sprite;
+  ringMaterial: THREE.SpriteMaterial;
   glow: THREE.Sprite;
   glowMaterial: THREE.SpriteMaterial;
   halo: THREE.Sprite | null;
@@ -104,6 +109,10 @@ interface NodeEntry {
   appear: number;
   visible: boolean;
   dim: number;
+  /** Mise en avant (0 à 1) : le portrait grossit un peu. */
+  focus: number;
+  /** Chargement du portrait, à la première apparition du personnage. */
+  portraitState: "idle" | "loading" | "ready";
   color: THREE.Color;
   target: THREE.Color;
   stance: Stance;
@@ -136,6 +145,8 @@ export class RelationView implements MapView {
   private readonly edgeUniforms: Record<string, THREE.IUniform>;
   private readonly sectors = new Map<GroupId, { obj: CSS2DObject; el: HTMLElement }>();
   private readonly textures: THREE.Texture[] = [];
+  private readonly portraits = new THREE.TextureLoader();
+  private disposed = false;
   private readonly selectRing: THREE.Sprite;
   private readonly aColor: THREE.BufferAttribute;
   private readonly aAlpha: THREE.BufferAttribute;
@@ -202,28 +213,40 @@ export class RelationView implements MapView {
     const layout = computeLayout();
     const glowTex = glowTexture();
     const haloTex = this.makeRingTexture();
-    this.textures.push(glowTex, haloTex);
+    const discMask = this.makeDiscMask();
+    const badgeRing = this.makeBadgeRing();
+    this.textures.push(glowTex, haloTex, discMask, badgeRing);
     for (const character of CHARACTERS) {
       const p = layout.get(character.id)!;
-      const radius = character.id === "luffy" ? 2.1 : character.weight === 3 ? 1.55 : character.weight === 2 ? 1.1 : 0.72;
+      const radius = nodeRadius(character);
+      const labelDrop = radius * (RING_SCALE / 2) + 1.5;
       const group = new THREE.Group();
       group.position.set(p.x, p.y, p.z);
-      const coreMaterial = new THREE.MeshStandardMaterial({ color: "#8b93a1", emissive: "#8b93a1", emissiveIntensity: 0.5, roughness: 0.38, metalness: 0.15, transparent: true });
-      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), coreMaterial);
-      core.scale.setScalar(radius);
-      group.add(core);
-      const glowMaterial = new THREE.SpriteMaterial({ map: glowTex, color: "#8b93a1", transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      // Lueur douce derrière le portrait, teintée comme son anneau.
+      const glowMaterial = new THREE.SpriteMaterial({ map: glowTex, color: "#8b93a1", transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
       const glow = new THREE.Sprite(glowMaterial);
-      glow.scale.setScalar(radius * 5.2);
+      glow.scale.setScalar(radius * 3.6);
       group.add(glow);
       let halo: THREE.Sprite | null = null;
       if (character.weight === 3) {
-        halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: "#f6c453", transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-        halo.scale.setScalar(radius * 3.3);
+        halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: "#f6c453", transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        halo.scale.setScalar(radius * 3);
         group.add(halo);
       }
+      // Portrait : un disque (la texture arrive à la première apparition du personnage) cerclé de la couleur de sa
+      // position. Dessinés après les liens (renderOrder 2 > 1) : aucun lien ne passe sur un visage.
+      const portraitMaterial = new THREE.SpriteMaterial({ alphaMap: discMask, color: "#1c2130", transparent: true, depthWrite: false });
+      const portrait = new THREE.Sprite(portraitMaterial);
+      portrait.scale.setScalar(radius * 2);
+      portrait.renderOrder = 2;
+      group.add(portrait);
+      const ringMaterial = new THREE.SpriteMaterial({ map: badgeRing, color: "#8b93a1", transparent: true, depthWrite: false });
+      const ring = new THREE.Sprite(ringMaterial);
+      ring.scale.setScalar(radius * RING_SCALE);
+      ring.renderOrder = 2;
+      group.add(ring);
       const hit = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
-      hit.scale.setScalar(Math.max(radius * 1.7, 1.9));
+      hit.scale.setScalar(Math.max(radius * 1.2, 1.6));
       hit.userData.characterId = character.id;
       group.add(hit);
       group.visible = false;
@@ -253,18 +276,20 @@ export class RelationView implements MapView {
       chip.addEventListener("pointerleave", () => this.setHovered(null));
       anchor.append(chip);
       const label = new CSS2DObject(anchor);
-      label.position.set(0, -(radius + 1.4), 0);
+      label.position.set(0, -labelDrop, 0);
       label.visible = false;
       group.add(label);
 
-      const world = new THREE.Vector3(p.x, p.y - (radius + 1.4), p.z);
+      const world = new THREE.Vector3(p.x, p.y - labelDrop, p.z);
       this.nodes.set(character.id, {
         character,
         group,
         position: new THREE.Vector3(p.x, p.y, p.z),
         radius,
-        core,
-        coreMaterial,
+        portrait,
+        portraitMaterial,
+        ring,
+        ringMaterial,
         glow,
         glowMaterial,
         halo,
@@ -277,6 +302,8 @@ export class RelationView implements MapView {
         appear: 0,
         visible: false,
         dim: 0,
+        focus: 0,
+        portraitState: "idle",
         color: new THREE.Color("#8b93a1"),
         target: new THREE.Color("#8b93a1"),
         stance: "neutral",
@@ -375,6 +402,84 @@ export class RelationView implements MapView {
     return texture;
   }
 
+  /** Masque rond (bord adouci) qui découpe les portraits carrés en disques. */
+  private makeDiscMask(): THREE.CanvasTexture {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 1.5, 0, TAU);
+    ctx.fill();
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  /** Anneau net autour du portrait, blanc : chaque nœud le teinte de la couleur de sa position envers l'équipage. */
+  private makeBadgeRing(): THREE.CanvasTexture {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+    // Trait centré à 0,924 du demi-côté, épais de 0,134 : il couvre de 0,986 à 1,14 rayon de portrait (RING_SCALE).
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = size * 0.5 * 0.134;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size * 0.5 * 0.924, 0, TAU);
+    ctx.stroke();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+
+  /** Charge le portrait d'un personnage à sa première apparition ; ses initiales sur fond sombre si l'image manque. */
+  private loadPortrait(node: NodeEntry) {
+    if (node.portraitState !== "idle") return;
+    node.portraitState = "loading";
+    this.portraits.load(
+      portraitUrl(node.character.id),
+      (texture) => {
+        if (this.disposed) {
+          texture.dispose();
+          return;
+        }
+        texture.colorSpace = THREE.SRGBColorSpace;
+        this.setPortrait(node, texture);
+      },
+      undefined,
+      () => {
+        if (!this.disposed) this.setPortrait(node, this.makeMonogram(nameAt(node.character, this.chapter)));
+      },
+    );
+  }
+
+  private setPortrait(node: NodeEntry, texture: THREE.Texture) {
+    this.textures.push(texture);
+    node.portraitMaterial.map = texture;
+    node.portraitMaterial.needsUpdate = true;
+    node.portraitState = "ready";
+  }
+
+  /** Disque aux initiales : repli quand un portrait est introuvable. */
+  private makeMonogram(name: string): THREE.CanvasTexture {
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#1c2130";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#e8ecf4";
+    ctx.font = `700 ${size * 0.4}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(initials(name), size / 2, size / 2 + 2);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+
   /* --- Cycle de vie ------------------------------------------------------- */
 
   private onUserStart = () => {
@@ -440,6 +545,7 @@ export class RelationView implements MapView {
       const { character } = node;
       node.visible = character.first <= chapter;
       if (node.visible) {
+        this.loadPortrait(node);
         node.stance = stances.get(character.id) ?? "neutral";
         node.target.set(STANCES[node.stance].color);
         node.nameEl.textContent = nameAt(character, chapter);
@@ -640,14 +746,19 @@ export class RelationView implements MapView {
       const pop = node.appear * (1 + 0.18 * Math.sin(node.appear * Math.PI));
       node.group.scale.setScalar(Math.max(0.001, pop));
       node.color.lerp(node.target, 1 - Math.exp(-7 * dt));
-      node.coreMaterial.color.copy(node.color);
-      node.coreMaterial.emissive.copy(node.color);
       const dimmed = 1 - node.dim;
-      node.coreMaterial.emissiveIntensity = 0.18 + 0.4 * dimmed + (node.character.id === focus ? 0.35 : 0);
-      node.coreMaterial.opacity = 1 - 0.7 * node.dim;
+      const focused = node.character.id === focus;
+      node.focus = reduced ? (focused ? 1 : 0) : damp(node.focus, focused ? 1 : 0, 12, dt);
+      // Portrait assombri et estompé quand un autre personnage est mis en avant, un peu plus grand quand c'est lui.
+      node.portraitMaterial.color.setScalar((node.portraitState === "ready" ? 1 : 0.14) * (1 - 0.55 * node.dim));
+      node.portraitMaterial.opacity = 1 - 0.7 * node.dim;
+      node.portrait.scale.setScalar(node.radius * 2 * (1 + 0.14 * node.focus));
+      node.ringMaterial.color.copy(node.color);
+      node.ringMaterial.opacity = 1 - 0.6 * node.dim;
+      node.ring.scale.setScalar(node.radius * RING_SCALE * (1 + 0.14 * node.focus));
       node.glowMaterial.color.copy(node.color);
-      node.glowMaterial.opacity = 0.62 * dimmed * (node.character.id === focus ? 1.5 : 1);
-      if (node.halo) (node.halo.material as THREE.SpriteMaterial).opacity = 0.7 * dimmed;
+      node.glowMaterial.opacity = 0.5 * dimmed * (1 + 0.5 * node.focus);
+      if (node.halo) (node.halo.material as THREE.SpriteMaterial).opacity = 0.5 * dimmed;
       const near = this.neighbors.get(focus ?? "")?.has(node.character.id) ?? false;
       const distance = camera.position.distanceTo(node.position);
       const always = node.character.weight >= 2;
@@ -666,7 +777,7 @@ export class RelationView implements MapView {
     if (selected?.visible) {
       this.selectRing.position.copy(selected.position);
       const pulse = reduced ? 0 : Math.sin(time * 3) * 0.12;
-      this.selectRing.scale.setScalar(selected.radius * (3.9 + pulse) * Math.max(0.2, selected.appear));
+      this.selectRing.scale.setScalar(selected.radius * (3.1 + pulse) * Math.max(0.2, selected.appear));
       ringMaterial.opacity = damp(ringMaterial.opacity, 0.95, 12, dt);
     } else {
       ringMaterial.opacity = damp(ringMaterial.opacity, 0, 12, dt);
@@ -712,6 +823,7 @@ export class RelationView implements MapView {
   }
 
   dispose() {
+    this.disposed = true;
     this.host.controls.removeEventListener("start", this.onUserStart);
     disposeTree(this.scene);
     this.edgeGeometry.dispose();

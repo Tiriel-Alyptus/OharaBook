@@ -131,29 +131,51 @@
   pointer-events: none;
 }
 
+/* Personnage rencontré sur l'île choisie : son portrait dans un rond bordé de la couleur de sa position. */
 .cm-avatar {
   pointer-events: auto;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
   border: 2px solid var(--cm-color);
   border-radius: 50%;
   background: rgba(8, 10, 16, 0.9);
   color: var(--color-text-primary);
-  font: 700 10.5px/1 var(--font-sans);
+  font: 700 11px/1 var(--font-sans);
   cursor: pointer;
   box-shadow: 0 0 14px color-mix(in srgb, var(--cm-color) 55%, transparent);
   animation: cm-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) var(--cm-delay, 0ms) both;
   transition:
     transform 0.2s ease,
+    box-shadow 0.2s ease,
     background-color 0.2s ease,
     color 0.2s ease;
 }
 
+.cm-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
 .cm-avatar:hover,
 .cm-avatar[data-active="true"] {
+  z-index: 1;
   transform: scale(1.18);
+  box-shadow:
+    0 0 0 2px var(--cm-color),
+    0 0 20px color-mix(in srgb, var(--cm-color) 70%, transparent);
+}
+
+/* Sans portrait (image introuvable), la pastille garde ses initiales et se remplit au survol. */
+.cm-avatar:not(:has(img)):hover,
+.cm-avatar:not(:has(img))[data-active="true"] {
   background: var(--cm-color);
   color: #0a0a0a;
 }
@@ -201,11 +223,21 @@
   }
 }
 
-/* Curseur de chapitre : la part lue est remplie en rouge. */
+/* Curseur de chapitre : la part lue est remplie en rouge. `--ratio` (0 à 1) vient du composant ; la poignée est plus grande au doigt. */
+.cm-slider {
+  --thumb: 18px;
+  position: relative;
+}
+@media (pointer: coarse) {
+  .cm-slider {
+    --thumb: 26px;
+  }
+}
 .cm-range {
-  --value: 0%;
+  --value: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--ratio, 0));
+  display: block;
   width: 100%;
-  height: 24px;
+  height: calc(var(--thumb) + 8px);
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -233,9 +265,9 @@
   background: var(--color-accent);
 }
 .cm-range::-webkit-slider-thumb {
-  width: 18px;
-  height: 18px;
-  margin-top: -6px;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
   border: 3px solid var(--color-accent);
   border-radius: 50%;
   background: var(--color-white);
@@ -244,8 +276,8 @@
   -webkit-appearance: none;
 }
 .cm-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: calc(var(--thumb) - 6px);
+  height: calc(var(--thumb) - 6px);
   border: 3px solid var(--color-accent);
   border-radius: 50%;
   background: var(--color-white);

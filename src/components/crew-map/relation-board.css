@@ -1,0 +1,460 @@
+/*
+ * Tableau des liens d'un personnage (mobile) : des « Vivre Cards », ces morceaux de papier du manga,
+ * suspendues à un fil de la couleur du lien. Le papier est du CSS pur : dégradés, déchirure par clip-path
+ * (calculée dans RelationBoard.tsx) et ombre portée sur le conteneur, que le clip-path rogne sinon.
+ */
+
+.vc-board {
+  --paper: #eadcb9;
+  --paper-light: #f5ecd3;
+  --paper-deep: #d2bc8a;
+  --ink: #2b2116;
+  --ink-soft: #6c5b40;
+  /* Hauteur d'une carte, écart entre deux rangées et hauteur du point d'attache du fil. */
+  --vc-h: 96px;
+  --vc-gap: 12px;
+  --vc-stub: 34px;
+
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+/* --- Papier ------------------------------------------------------------------------------ */
+
+.vc-paper {
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(120% 110% at 50% 35%, transparent 52%, rgba(128, 88, 36, 0.34) 100%),
+    repeating-linear-gradient(103deg, rgba(120, 84, 38, 0.05) 0 1px, transparent 1px 6px),
+    linear-gradient(160deg, var(--paper-light), var(--paper) 55%, var(--paper-deep));
+}
+
+/* --- Choix rapide de l'équipage ------------------------------------------------------------ */
+
+.vc-crew {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.vc-crew::-webkit-scrollbar {
+  display: none;
+}
+.vc-crew > li {
+  scroll-snap-align: start;
+}
+
+/* --- Carte du personnage choisi ----------------------------------------------------------- */
+
+.vc-focus {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
+}
+
+.vc-focus-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 20px;
+  animation: vc-unfold 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+.vc-stamp {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+
+.vc-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 65%;
+  margin: -4px 0 0 -6px;
+  padding: 7px 12px 7px 9px;
+  border-radius: 999px;
+  background: rgba(43, 33, 22, 0.09);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vc-back:focus-visible,
+.vc-button:focus-visible,
+.vc-link-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.vc-focus-face {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 4px 8px rgba(60, 40, 10, 0.4);
+}
+
+.vc-focus-name {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+/* Reçoit le focus par programme quand on change de personnage, sans rien à montrer. */
+.vc-focus-name:focus {
+  outline: none;
+}
+
+.vc-focus-role {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.vc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(43, 33, 22, 0.2);
+  border-radius: 999px;
+  background: rgba(43, 33, 22, 0.07);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.vc-bio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: #3d3020;
+}
+
+.vc-link-button {
+  align-self: flex-start;
+  padding: 6px 0;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.vc-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper-light);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vc-button-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: rgba(43, 33, 22, 0.5);
+}
+
+/* --- Jonction : le fil descend de la carte, passe par les filtres, puis se divise ------------ */
+
+.vc-junction {
+  display: flex;
+  flex-direction: column;
+}
+
+.vc-stem {
+  width: 2px;
+  height: 14px;
+  margin-inline: auto;
+  background: rgba(255, 255, 255, 0.3);
+}
+.vc-junction > .vc-stem:first-child {
+  height: 18px;
+}
+
+.vc-filters {
+  display: flex;
+  gap: 8px;
+  padding: 2px 16px;
+  margin-inline: -16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vc-filters::-webkit-scrollbar {
+  display: none;
+}
+/* Centrés quand tout tient, calés à gauche (et défilables) sinon. */
+.vc-filters > :first-child {
+  margin-left: auto;
+}
+.vc-filters > :last-child {
+  margin-right: auto;
+}
+
+/* --- Fils et cartes -------------------------------------------------------------------------- */
+
+.vc-tree {
+  display: flex;
+  flex-direction: column;
+}
+
+.vc-group {
+  position: relative;
+  padding: 14px 0 24px;
+}
+.vc-group:last-child {
+  padding-bottom: 0;
+}
+
+/* Le fil de la famille de liens, du haut de sa section jusqu'à la suivante. */
+.vc-group::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--thread);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--thread) 60%, transparent);
+}
+/* Dernière famille : le fil s'arrête à la dernière attache (ou au bouton « Voir les autres »). */
+.vc-group:last-child::before {
+  bottom: calc(var(--vc-h) - var(--vc-stub));
+}
+.vc-group:last-child[data-more]::before {
+  bottom: 18px;
+}
+
+.vc-node {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.vc-node-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 12px;
+  border: 2px solid var(--thread);
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--thread) 38%, transparent);
+}
+
+.vc-node-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--thread);
+}
+
+.vc-node-count {
+  min-width: 1.6em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Deux colonnes de cartes, le fil dans la gouttière du milieu. */
+.vc-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  row-gap: var(--vc-gap);
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vc-item {
+  position: relative;
+  grid-column: 1;
+  animation: vc-draw 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+  animation-delay: calc(min(var(--i), 11) * 45ms);
+}
+.vc-item:nth-child(even) {
+  grid-column: 3;
+}
+
+/* Attache : un trait de la carte au fil, et une perle sur le fil. */
+.vc-item::before,
+.vc-item::after {
+  content: "";
+  position: absolute;
+  top: var(--vc-stub);
+}
+.vc-item::after {
+  z-index: 0;
+  width: 17px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--thread);
+}
+.vc-item::before {
+  z-index: 2;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--thread);
+  box-shadow: 0 0 0 3px #0a0a0a;
+}
+.vc-item:nth-child(odd)::after {
+  right: -11px;
+}
+.vc-item:nth-child(odd)::before {
+  right: -15.5px;
+}
+.vc-item:nth-child(even)::after {
+  left: -11px;
+}
+.vc-item:nth-child(even)::before {
+  left: -15.5px;
+}
+
+.vc-shadow {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: var(--vc-h);
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.5));
+}
+
+.vc-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.vc-card:active {
+  transform: scale(0.96);
+}
+@media (hover: hover) {
+  .vc-card:hover {
+    transform: translateY(-2px) rotate(-0.5deg);
+  }
+}
+.vc-card:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--thread);
+}
+
+.vc-face {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 3px 6px rgba(60, 40, 10, 0.4);
+}
+
+.vc-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vc-name,
+.vc-role {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+.vc-name {
+  -webkit-line-clamp: 2;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.vc-role {
+  -webkit-line-clamp: 1;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+.vc-since {
+  margin-top: 1px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--thread) 40%, var(--ink));
+}
+
+.vc-more {
+  position: relative;
+  z-index: 2;
+  display: block;
+  height: 36px;
+  margin: 14px auto 0;
+  padding: 0 16px;
+  border: 2px solid var(--thread);
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vc-more:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* --- Animations ------------------------------------------------------------------------------- */
+
+@keyframes vc-draw {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9) rotate(-2.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vc-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

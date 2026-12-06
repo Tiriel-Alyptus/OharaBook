@@ -131,7 +131,7 @@ export function ArcCard({
           href={chapterHref(slug, target)}
           variant={done ? "dark" : "primary-red"}
           size="sm"
-          className="absolute right-4 bottom-4 hidden sm:inline-flex sm:right-5 sm:bottom-5"
+          className="absolute right-4 bottom-4 max-sm:hidden sm:right-5 sm:bottom-5"
         >
           {ctaLabel}
           <span className="tabular-nums">· Ch. {target}</span>
@@ -175,23 +175,26 @@ export function ArcCard({
                 >
                   <Link
                     href={chapterHref(slug, c.number)}
-                    className="flex min-w-0 flex-1 items-center gap-4 rounded-card py-4 pl-5 focus-visible:outline-2 focus-visible:outline-accent"
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-card py-3.5 pl-4 focus-visible:outline-2 focus-visible:outline-accent sm:gap-4 sm:py-4 sm:pl-5"
                   >
-                    <span
-                      className={cn(
-                        "w-28 shrink-0 text-sm font-bold whitespace-nowrap tabular-nums",
-                        isRead ? "text-text-muted" : "text-accent",
-                      )}
-                    >
-                      Chapitre {c.number}
-                    </span>
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate font-medium",
-                        isRead ? "text-text-muted" : "text-text-primary",
-                      )}
-                    >
-                      {c.title}
+                    {/* Sur mobile, le titre passe sous le numéro : sinon il ne lui reste que quelques lettres. */}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
+                      <span
+                        className={cn(
+                          "shrink-0 text-sm font-bold whitespace-nowrap tabular-nums sm:w-28",
+                          isRead ? "text-text-muted" : "text-accent",
+                        )}
+                      >
+                        Chapitre {c.number}
+                      </span>
+                      <span
+                        className={cn(
+                          "min-w-0 truncate font-medium sm:flex-1",
+                          isRead ? "text-text-muted" : "text-text-primary",
+                        )}
+                      >
+                        {c.title}
+                      </span>
                     </span>
                     {isCurrent && !isRead && <Pill variant="accent">En cours</Pill>}
                     {isRead && (
@@ -210,6 +213,7 @@ export function ArcCard({
                     variant="ghost"
                     size="sm"
                     disabled
+                    className="max-sm:hidden"
                   />
                   <ChevronRight
                     aria-hidden

@@ -8,6 +8,23 @@
 
 html {
   background: var(--color-bg-primary);
+  /* Mobile : pas d'agrandissement automatique du texte en paysage, ni de halo gris au toucher
+     (les boutons ont leurs propres états actifs). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mobile : un tap est un tap, sans attendre un éventuel double-tap de zoom. */
+a,
+button,
+input,
+select,
+summary,
+textarea,
+label,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 body {
@@ -89,6 +106,16 @@ textarea {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: var(--tracking-label);
+  }
+}
+
+/* iOS agrandit la page quand on touche un champ dont le texte fait moins de 16 px : on les passe à 16 px
+   sur petit écran (hors couche Tailwind, pour l'emporter sur les classes text-sm des champs). */
+@media (max-width: 767.98px) {
+  input:not([type="range"], [type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: 1rem;
   }
 }
 

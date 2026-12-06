@@ -11,6 +11,12 @@ function imageHosts() {
 const nextConfig: NextConfig = {
   /* config options here */
   images: { remotePatterns: imageHosts() },
+  // Portraits des personnages de la carte : hébergés avec les autres visuels (/covers/characters/ sur le VPS),
+  // mais servis par le site lui-même pour rester de même origine (textures WebGL sans CORS).
+  rewrites() {
+    const base = (process.env.OHARA_IMAGES_URL || process.env.OHARA_API_URL)?.replace(/\/$/, "");
+    return base ? [{ source: "/portraits/:file", destination: `${base}/covers/characters/:file` }] : [];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
