@@ -24,6 +24,7 @@ export const SEARCH_PATH = "/explorer";
 
 /**
  * Routes sans barre de navigation globale : la liseuse a sa propre barre.
- * Préfixes de chemin, ex. "/lire" couvre "/lire/aster/128".
+ * Motifs testés contre le chemin : /manga/[slug]/[number] est masqué,
+ * la fiche /manga/[slug] garde la barre.
  */
-export const NAV_HIDDEN_PREFIXES = ["/lire"] as const;
+export const NAV_HIDDEN_PATTERNS: readonly RegExp[] = [/^\/manga\/[^/]+\/\d+\/?$/];

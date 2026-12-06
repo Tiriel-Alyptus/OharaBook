@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Drawer, IconButton, SearchField } from "@/components/ui";
-import { NAV_HIDDEN_PREFIXES, NAV_LINKS, SEARCH_PATH } from "@/config/site";
+import { NAV_HIDDEN_PATTERNS, NAV_LINKS, SEARCH_PATH } from "@/config/site";
 import { cn } from "@/lib/cn";
 
 /** Seuil de défilement (px) à partir duquel la barre devient opaque. */
@@ -41,7 +41,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  if (NAV_HIDDEN_PREFIXES.some((prefix) => isActive(pathname, prefix))) return null;
+  if (NAV_HIDDEN_PATTERNS.some((pattern) => pattern.test(pathname))) return null;
 
   return (
     <header className={cn("navbar", scrolled && "navbar--scrolled")}>
