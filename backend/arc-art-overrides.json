@@ -1,5 +1,332 @@
 {
-  "elbaf": { "chapter": 1128, "page": 4 },
-  "baratie": { "chapter": 43, "page": 4 },
-  "thriller-bark": { "chapter": 444, "page": 3 }
+  "alabasta": {
+    "chapter": 186,
+    "page": 5,
+    "rect": {
+      "left": 71,
+      "top": 0,
+      "width": 1449,
+      "height": 846
+    }
+  },
+  "romance-dawn": {
+    "chapter": 1,
+    "page": 4,
+    "rect": {
+      "left": 96,
+      "top": 0,
+      "width": 1277,
+      "height": 1050
+    }
+  },
+  "orange-town": {
+    "chapter": 16,
+    "page": 2,
+    "rect": {
+      "left": 90,
+      "top": 0,
+      "width": 1830,
+      "height": 1261
+    }
+  },
+  "syrup-village": {
+    "chapter": 22,
+    "page": 29,
+    "rect": {
+      "left": 134,
+      "top": 1856,
+      "width": 1696,
+      "height": 979
+    }
+  },
+  "loguetown": {
+    "chapter": 100,
+    "page": 20,
+    "rect": {
+      "left": 0,
+      "top": 1561,
+      "width": 1439,
+      "height": 839
+    }
+  },
+  "baratie": {
+    "chapter": 42,
+    "page": 4,
+    "rect": {
+      "left": 71,
+      "top": 1561,
+      "width": 1449,
+      "height": 839
+    }
+  },
+  "reverse-mountain": {
+    "chapter": 101,
+    "page": 18,
+    "rect": {
+      "left": 0,
+      "top": 0,
+      "width": 1474,
+      "height": 750
+    }
+  },
+  "arlong-park": {
+    "chapter": 70,
+    "page": 4,
+    "rect": {
+      "left": 56,
+      "top": 902,
+      "width": 1464,
+      "height": 816
+    }
+  },
+  "whisky-peak": {
+    "chapter": 107,
+    "page": 7,
+    "rect": {
+      "left": 0,
+      "top": 1586,
+      "width": 1146,
+      "height": 814
+    }
+  },
+  "little-garden": {
+    "chapter": 118,
+    "page": 11,
+    "rect": {
+      "left": 345,
+      "top": 1631,
+      "width": 1175,
+      "height": 769
+    }
+  },
+  "drum-island": {
+    "chapter": 147,
+    "page": 16,
+    "rect": {
+      "left": 551,
+      "top": 856,
+      "width": 898,
+      "height": 811
+    }
+  },
+  "jaya": {
+    "chapter": 230,
+    "page": 8,
+    "rect": {
+      "left": 66,
+      "top": 1550,
+      "width": 1454,
+      "height": 850
+    }
+  },
+  "skypiea": {
+    "chapter": 301,
+    "page": 2,
+    "rect": {
+      "left": 723,
+      "top": 0,
+      "width": 797,
+      "height": 811
+    }
+  },
+  "long-ring-long-land": {
+    "chapter": 304,
+    "page": 11,
+    "rect": {
+      "left": 365,
+      "top": 0,
+      "width": 1824,
+      "height": 1652
+    }
+  },
+  "water-seven": {
+    "chapter": 322,
+    "page": 13,
+    "rect": {
+      "left": 81,
+      "top": 61,
+      "width": 1439,
+      "height": 841
+    }
+  },
+  "enies-lobby": {
+    "chapter": 418,
+    "page": 7,
+    "rect": {
+      "left": 0,
+      "top": 1648,
+      "width": 1525,
+      "height": 878
+    }
+  },
+  "post-enies-lobby": {
+    "chapter": 431,
+    "page": 4,
+    "rect": {
+      "left": 251,
+      "top": 933,
+      "width": 1349,
+      "height": 837
+    }
+  },
+  "thriller-bark": {
+    "chapter": 447,
+    "page": 10,
+    "rect": {
+      "left": 51,
+      "top": 1088,
+      "width": 1869,
+      "height": 806
+    }
+  },
+  "sabaody": {
+    "chapter": 513,
+    "page": 18,
+    "rect": {
+      "left": 422,
+      "top": 84,
+      "width": 878,
+      "height": 752
+    }
+  },
+  "amazon-lily": {
+    "chapter": 521,
+    "page": 6,
+    "rect": {
+      "left": 71,
+      "top": 1586,
+      "width": 1014,
+      "height": 692
+    }
+  },
+  "impel-down": {
+    "chapter": 543,
+    "page": 2,
+    "rect": {
+      "left": 71,
+      "top": 0,
+      "width": 1449,
+      "height": 846
+    }
+  },
+  "marineford": {
+    "chapter": 575,
+    "page": 8,
+    "rect": {
+      "left": 516,
+      "top": 765,
+      "width": 1004,
+      "height": 841
+    }
+  },
+  "post-war": {
+    "chapter": 591,
+    "page": 9,
+    "rect": {
+      "left": 666,
+      "top": 0,
+      "width": 813,
+      "height": 801
+    }
+  },
+  "return-sabaody": {
+    "chapter": 598,
+    "page": 2,
+    "rect": {
+      "left": 374,
+      "top": 0,
+      "width": 777,
+      "height": 806
+    }
+  },
+  "fish-man-island": {
+    "chapter": 648,
+    "page": 8,
+    "rect": {
+      "left": 291,
+      "top": 1576,
+      "width": 843,
+      "height": 824
+    }
+  },
+  "punk-hazard": {
+    "chapter": 689,
+    "page": 13,
+    "rect": {
+      "left": 608,
+      "top": 1530,
+      "width": 912,
+      "height": 870
+    }
+  },
+  "dressrosa": {
+    "chapter": 758,
+    "page": 7,
+    "rect": {
+      "left": 0,
+      "top": 618,
+      "width": 1469,
+      "height": 861
+    }
+  },
+  "zou": {
+    "chapter": 805,
+    "page": 7,
+    "rect": {
+      "left": 0,
+      "top": 1550,
+      "width": 1130,
+      "height": 850
+    }
+  },
+  "whole-cake-island": {
+    "chapter": 835,
+    "page": 2,
+    "rect": {
+      "left": 264,
+      "top": 0,
+      "width": 966,
+      "height": 831
+    }
+  },
+  "levely": {
+    "chapter": 907,
+    "page": 4,
+    "rect": {
+      "left": 86,
+      "top": 0,
+      "width": 1434,
+      "height": 669
+    }
+  },
+  "wano": {
+    "chapter": 1054,
+    "page": 7,
+    "rect": {
+      "left": 99,
+      "top": 0,
+      "width": 1754,
+      "height": 1276
+    }
+  },
+  "egghead": {
+    "chapter": 1061,
+    "page": 11,
+    "rect": {
+      "left": 4,
+      "top": 851,
+      "width": 1019,
+      "height": 748
+    }
+  },
+  "elbaf": {
+    "chapter": 1191,
+    "page": 4,
+    "rect": {
+      "left": 465,
+      "top": 683,
+      "width": 863,
+      "height": 744
+    }
+  }
 }
