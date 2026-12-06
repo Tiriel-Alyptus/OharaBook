@@ -1,0 +1,33 @@
+# API chapitres OharaBook : un conteneur nginx branché sur le Traefik de Coolify.
+# Domaines : API_HOST sert l'index JSON (/v1), IMAGES_HOST sert les images (/pages).
+# Lancement : API_HOST=api.exemple.fr IMAGES_HOST=scan.exemple.fr docker compose up -d
+# Le HTTPS (Let's Encrypt) est géré par Traefik, comme pour les applications Coolify.
+services:
+  ohara-api:
+    image: nginx:1.27-alpine
+    container_name: ohara-api
+    restart: unless-stopped
+    volumes:
+      - /var/www/ohara-chapters:/data/chapters:ro
+      - /var/www/ohara-api:/data/api:ro
+      - /etc/ohara/ohara-api.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.services.ohara-api.loadbalancer.server.port=80
+      # HTTPS
+      - traefik.http.routers.ohara-api-https.rule=(Host(`${API_HOST:?API_HOST requis}`) && PathPrefix(`/v1`)) || (Host(`${IMAGES_HOST:?IMAGES_HOST requis}`) && PathPrefix(`/pages`))
+      - traefik.http.routers.ohara-api-https.entrypoints=https
+      - traefik.http.routers.ohara-api-https.tls=true
+      - traefik.http.routers.ohara-api-https.tls.certresolver=letsencrypt
+      - traefik.http.routers.ohara-api-https.service=ohara-api
+      # HTTP -> redirection HTTPS
+      - traefik.http.routers.ohara-api-http.rule=(Host(`${API_HOST}`) && PathPrefix(`/v1`)) || (Host(`${IMAGES_HOST}`) && PathPrefix(`/pages`))
+      - traefik.http.routers.ohara-api-http.entrypoints=http
+      - traefik.http.routers.ohara-api-http.middlewares=ohara-api-redirect
+      - traefik.http.middlewares.ohara-api-redirect.redirectscheme.scheme=https
+
+networks:
+  coolify:
+    external: true

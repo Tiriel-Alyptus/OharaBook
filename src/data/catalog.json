@@ -192,6 +192,23 @@
       "bannerUrl": "/placeholders/banners/dernier-train-pour-kaguya.webp",
       "chapterCount": 42,
       "updatedAt": "2026-09-14T09:00:00Z"
+    },
+    {
+      "id": "m13",
+      "slug": "one-piece",
+      "title": "One Piece",
+      "author": "Eiichiro Oda",
+      "synopsis": "Monkey D. Luffy rêve de devenir le Roi des pirates. Depuis qu'il a mangé un fruit du démon qui a fait de lui un homme-caoutchouc, il écume Grand Line avec un équipage de compagnons hauts en couleur, à la recherche du One Piece, le trésor légendaire laissé par le défunt Gol D. Roger. Entre îles improbables, marines acharnés et rivaux redoutables, l'aventure ne fait que commencer.",
+      "status": "ongoing",
+      "genres": [
+        "Action",
+        "Aventure",
+        "Comédie"
+      ],
+      "coverUrl": "/placeholders/covers/la-lame-du-crepuscule.webp",
+      "bannerUrl": "/placeholders/banners/la-lame-du-crepuscule.webp",
+      "chapterCount": 1201,
+      "updatedAt": "2026-12-05T08:00:00Z"
     }
   ],
   "chapterTitleParts": {
