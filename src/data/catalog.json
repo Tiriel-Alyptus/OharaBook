@@ -1,197 +1,238 @@
 {
-  "featuredSlug": "cendres-d-ishara",
-  "mangas": [
+  "series": {
+    "id": "m01",
+    "slug": "cendres-d-ishara",
+    "title": "Les Cendres d'Ishara",
+    "author": "Ren Takashiro",
+    "synopsis": "Ishara, cité suspendue au-dessus d'une mer de cendres, vit sous le joug d'un ordre de prêtres qui contrôle le dernier feu du monde. Lorsque Kael, jeune porteur d'eau, découvre qu'il peut éteindre les flammes d'un simple contact, il devient la cible de toutes les factions de la ville. Accompagné d'une voleuse au passé trouble et d'un ancien inquisiteur repenti, il part à la recherche de l'origine du feu, quitte à faire tomber la cité entière.",
+    "status": "ongoing",
+    "genres": [
+      "Action",
+      "Fantasy"
+    ],
+    "coverUrl": "/placeholders/covers/cendres-d-ishara.webp",
+    "bannerUrl": "/placeholders/banners/cendres-d-ishara.webp",
+    "chapterCount": 1124,
+    "updatedAt": "2026-12-06T08:00:00Z"
+  },
+  "arcs": [
     {
-      "id": "m01",
-      "slug": "cendres-d-ishara",
-      "title": "Les Cendres d'Ishara",
-      "author": "Ren Takashiro",
-      "synopsis": "Ishara, cité suspendue au-dessus d'une mer de cendres, vit sous le joug d'un ordre de prêtres qui contrôle le dernier feu du monde. Lorsque Kael, jeune porteur d'eau, découvre qu'il peut éteindre les flammes d'un simple contact, il devient la cible de toutes les factions de la ville. Accompagné d'une voleuse au passé trouble et d'un ancien inquisiteur repenti, il part à la recherche de l'origine du feu, quitte à faire tomber la cité entière.",
-      "status": "ongoing",
-      "genres": [
-        "Action",
-        "Fantasy"
-      ],
-      "coverUrl": "/placeholders/covers/cendres-d-ishara.webp",
-      "bannerUrl": "/placeholders/banners/cendres-d-ishara.webp",
-      "chapterCount": 1124,
-      "updatedAt": "2026-12-06T08:00:00Z"
+      "slug": "la-cite-suspendue",
+      "title": "La Cité suspendue",
+      "start": 1,
+      "end": 58,
+      "summary": "Kael, porteur d'eau des quartiers bas, découvre un don qu'il aurait préféré ne jamais avoir."
     },
     {
-      "id": "m02",
-      "slug": "la-lame-du-crepuscule",
-      "title": "La Lame du Crépuscule",
-      "author": "Aiko Nagase",
-      "synopsis": "Chaque soir, à l'heure où le soleil touche l'horizon, les esprits affamés franchissent la frontière des vivants. Hina, apprentie forgeronne, hérite d'un sabre qui ne s'éveille qu'au crépuscule. Pour sauver son village, elle doit apprendre à manier une arme qui se nourrit de ses souvenirs.",
-      "status": "ongoing",
-      "genres": [
-        "Action",
-        "Surnaturel"
-      ],
-      "coverUrl": "/placeholders/covers/la-lame-du-crepuscule.webp",
-      "bannerUrl": "/placeholders/banners/la-lame-du-crepuscule.webp",
-      "chapterCount": 312,
-      "updatedAt": "2026-12-06T06:30:00Z"
+      "slug": "les-porteurs-d-eau",
+      "title": "Les Porteurs d'eau",
+      "start": 59,
+      "end": 131,
+      "summary": "La guilde des porteurs cache bien plus que des citernes sous ses entrepôts."
     },
     {
-      "id": "m03",
-      "slug": "archipel-zero",
-      "title": "Archipel Zéro",
-      "author": "Daichi Kuroe",
-      "synopsis": "En 2189, un archipel artificiel dérive sur un océan qui a englouti les continents. Ses habitants ignorent tout du monde d'avant, jusqu'au jour où une capsule échoue sur la plage avec, à son bord, une enfant endormie et une carte des terres disparues.",
-      "status": "ongoing",
-      "genres": [
-        "Science-fiction",
-        "Aventure"
-      ],
-      "coverUrl": "/placeholders/covers/archipel-zero.webp",
-      "bannerUrl": "/placeholders/banners/archipel-zero.webp",
-      "chapterCount": 147,
-      "updatedAt": "2026-12-05T18:00:00Z"
+      "slug": "le-marche-des-braises",
+      "title": "Le Marché des braises",
+      "start": 132,
+      "end": 214,
+      "summary": "Dans le plus grand marché d'Ishara, tout s'achète, même un peu de feu."
     },
     {
-      "id": "m04",
-      "slug": "l-heritier-des-marees",
-      "title": "L'Héritier des Marées",
-      "author": "Sora Itami",
-      "synopsis": "Fils d'un gardien de phare, Ilan entend chanter la mer depuis sa naissance. Quand les marées cessent brusquement de monter, il embarque sur un navire de contrebandiers pour retrouver la lune qu'on aurait volée au ciel.",
-      "status": "ongoing",
-      "genres": [
-        "Aventure",
-        "Fantasy"
-      ],
-      "coverUrl": "/placeholders/covers/l-heritier-des-marees.webp",
-      "bannerUrl": "/placeholders/banners/l-heritier-des-marees.webp",
-      "chapterCount": 233,
-      "updatedAt": "2026-12-05T09:00:00Z"
+      "slug": "l-inquisition",
+      "title": "L'Inquisition",
+      "start": 215,
+      "end": 298,
+      "summary": "L'Ordre lance ses chasseurs. Personne ne quitte la cité sans être fouillé."
     },
     {
-      "id": "m05",
-      "slug": "coeur-de-fer",
-      "title": "Cœur de Fer",
-      "author": "Takumi Oyama",
-      "synopsis": "Dans les bas-fonds d'une mégapole industrielle, des pilotes clandestins s'affrontent aux commandes d'armures mécaniques bricolées. Jun, mécanicienne prodige, n'a qu'un objectif : remporter le grand tournoi pour racheter la liberté de son frère.",
-      "status": "ongoing",
-      "genres": [
-        "Action",
-        "Drame"
-      ],
-      "coverUrl": "/placeholders/covers/coeur-de-fer.webp",
-      "bannerUrl": "/placeholders/banners/coeur-de-fer.webp",
-      "chapterCount": 401,
-      "updatedAt": "2026-12-04T20:00:00Z"
+      "slug": "la-mer-de-cendres",
+      "title": "La Mer de cendres",
+      "start": 299,
+      "end": 402,
+      "summary": "Pour la première fois, l'équipage descend sous les nuages gris."
     },
     {
-      "id": "m06",
-      "slug": "les-sept-lanternes",
-      "title": "Les Sept Lanternes",
-      "author": "Emi Kazane",
-      "synopsis": "Dans le village de Kurozawa, sept lanternes brûlent jour et nuit autour du sanctuaire. Personne ne se souvient de qui les allume. Lorsque la première s'éteint, une élève de terminale disparaît, et sa meilleure amie décide de veiller les six autres.",
-      "status": "ongoing",
-      "genres": [
-        "Horreur",
-        "Mystère"
-      ],
-      "coverUrl": "/placeholders/covers/les-sept-lanternes.webp",
-      "bannerUrl": "/placeholders/banners/les-sept-lanternes.webp",
-      "chapterCount": 74,
-      "updatedAt": "2026-12-04T12:00:00Z"
+      "slug": "les-iles-de-verre",
+      "title": "Les Îles de verre",
+      "start": 403,
+      "end": 489,
+      "summary": "Un archipel de verre fondu, où chaque reflet garde un souvenir."
     },
     {
-      "id": "m07",
-      "slug": "le-sabre-et-la-plume",
-      "title": "Le Sabre et la Plume",
-      "author": "Kenji Amaro",
-      "synopsis": "Japon, fin de l'ère Edo. Un calligraphe sans le sou est chargé de rédiger la chronique d'un rōnin que tout le monde dit invincible. Plus il écrit, plus il comprend que la légende qu'on lui demande d'embellir cache une vérité dangereuse.",
-      "status": "ongoing",
-      "genres": [
-        "Historique",
-        "Action"
-      ],
-      "coverUrl": "/placeholders/covers/le-sabre-et-la-plume.webp",
-      "bannerUrl": "/placeholders/banners/le-sabre-et-la-plume.webp",
-      "chapterCount": 189,
-      "updatedAt": "2026-12-03T15:00:00Z"
+      "slug": "le-concile-des-pretres",
+      "title": "Le Concile des prêtres",
+      "start": 490,
+      "end": 577,
+      "summary": "Les sept grands prêtres se réunissent, une fois par génération."
     },
     {
-      "id": "m08",
-      "slug": "neon-kitsune",
-      "title": "Néon Kitsune",
-      "author": "Yuna Fujimaki",
-      "synopsis": "Sous les enseignes d'un Tokyo saturé de réalité augmentée, une hackeuse surnommée Kitsune efface les identités de ceux qui veulent disparaître. Un jour, un client lui demande d'effacer quelqu'un qui n'a jamais existé.",
-      "status": "ongoing",
-      "genres": [
-        "Science-fiction",
-        "Thriller"
-      ],
-      "coverUrl": "/placeholders/covers/neon-kitsune.webp",
-      "bannerUrl": "/placeholders/banners/neon-kitsune.webp",
-      "chapterCount": 58,
-      "updatedAt": "2026-12-02T22:00:00Z"
+      "slug": "la-forge-engloutie",
+      "title": "La Forge engloutie",
+      "start": 578,
+      "end": 668,
+      "summary": "Une forge ancienne dort sous la cendre, et quelqu'un veut la rallumer."
     },
     {
-      "id": "m09",
-      "slug": "brise-d-ete-a-minato",
-      "title": "Brise d'été à Minato",
-      "author": "Rin Kosaka",
-      "synopsis": "Muté dans une petite ville portuaire, un professeur de musique un peu maladroit hérite du club de fanfare du lycée : trois membres, un trombone cabossé et un concours régional dans quatre mois.",
-      "status": "ongoing",
-      "genres": [
-        "Comédie",
-        "Tranche de vie"
-      ],
-      "coverUrl": "/placeholders/covers/brise-d-ete-a-minato.webp",
-      "bannerUrl": "/placeholders/banners/brise-d-ete-a-minato.webp",
-      "chapterCount": 95,
-      "updatedAt": "2026-12-01T10:00:00Z"
+      "slug": "le-desert-d-obsidienne",
+      "title": "Le Désert d'obsidienne",
+      "start": 669,
+      "end": 770,
+      "summary": "Une traversée de pierre noire, sans eau, sans ombre et sans retour facile."
     },
     {
-      "id": "m10",
-      "slug": "la-bibliotheque-sans-fin",
-      "title": "La Bibliothèque sans fin",
-      "author": "Haru Senzaki",
-      "synopsis": "Une bibliothécaire découvre que chaque livre rendu en retard ouvre une nouvelle salle dans le bâtiment. Au fond de la dernière, quelqu'un écrit l'histoire de sa vie, avec quelques pages d'avance.",
-      "status": "completed",
-      "genres": [
-        "Mystère",
-        "Fantasy"
-      ],
-      "coverUrl": "/placeholders/covers/la-bibliotheque-sans-fin.webp",
-      "bannerUrl": "/placeholders/banners/la-bibliotheque-sans-fin.webp",
-      "chapterCount": 120,
-      "updatedAt": "2026-11-20T09:00:00Z"
+      "slug": "la-guerre-des-factions",
+      "title": "La Guerre des factions",
+      "start": 771,
+      "end": 889,
+      "summary": "Les quartiers d'Ishara choisissent leur camp. La neutralité n'existe plus."
     },
     {
-      "id": "m11",
-      "slug": "le-jardin-des-lucioles",
-      "title": "Le Jardin des Lucioles",
-      "author": "Mio Harada",
-      "synopsis": "Chaque été, Natsu rend visite à sa grand-mère à la campagne et retrouve Sei, le garçon qui veille sur le jardin des lucioles. Un récit tendre sur dix étés, les promesses d'enfance et ce qu'on finit par oser dire.",
-      "status": "completed",
-      "genres": [
-        "Romance",
-        "Tranche de vie"
-      ],
-      "coverUrl": "/placeholders/covers/le-jardin-des-lucioles.webp",
-      "bannerUrl": "/placeholders/banners/le-jardin-des-lucioles.webp",
-      "chapterCount": 86,
-      "updatedAt": "2026-10-28T09:00:00Z"
+      "slug": "le-puits-du-premier-feu",
+      "title": "Le Puits du premier feu",
+      "start": 890,
+      "end": 1012,
+      "summary": "Au fond du monde, la source de toutes les flammes attend."
     },
     {
-      "id": "m12",
-      "slug": "dernier-train-pour-kaguya",
-      "title": "Dernier train pour Kaguya",
-      "author": "Nao Shirase",
-      "synopsis": "Dans le dernier train de nuit, deux inconnus partagent un compartiment et une même destination : une gare qui n'apparaît sur aucune carte. Le voyage dure une nuit, mais chacun y revit une année entière.",
-      "status": "completed",
-      "genres": [
-        "Romance",
-        "Drame"
-      ],
-      "coverUrl": "/placeholders/covers/dernier-train-pour-kaguya.webp",
-      "bannerUrl": "/placeholders/banners/dernier-train-pour-kaguya.webp",
-      "chapterCount": 42,
-      "updatedAt": "2026-09-14T09:00:00Z"
+      "slug": "l-ascension",
+      "title": "L'Ascension",
+      "start": 1013,
+      "end": 1124,
+      "summary": "La cité vacille. Il est temps de remonter."
+    }
+  ],
+  "characters": [
+    {
+      "slug": "kael",
+      "name": "Kael",
+      "role": "Porteur d'eau",
+      "firstChapter": 1,
+      "description": "Livre l'eau des citernes aux quartiers bas depuis ses dix ans. Têtu, serviable, incapable de mentir sans rougir."
+    },
+    {
+      "slug": "sefa",
+      "name": "Sefa",
+      "role": "Voleuse",
+      "firstChapter": 3,
+      "description": "Connaît chaque toit d'Ishara et chaque serrure de l'Ordre. Ne parle jamais de l'endroit où elle a grandi."
+    },
+    {
+      "slug": "oren",
+      "name": "Oren",
+      "role": "Ancien inquisiteur",
+      "firstChapter": 12,
+      "description": "A porté le masque de l'Inquisition pendant vingt ans avant de le jeter dans la mer de cendres."
+    },
+    {
+      "slug": "varn",
+      "name": "Varn",
+      "role": "Grand prêtre de la Flamme",
+      "firstChapter": 24,
+      "description": "Gardien du dernier feu et voix de l'Ordre. Ses sermons remplissent les places chaque semaine."
+    },
+    {
+      "slug": "mira",
+      "name": "Mira",
+      "role": "Cartographe",
+      "firstChapter": 61,
+      "description": "Dessine des cartes de lieux que personne n'a jamais vus, et elles s'avèrent souvent justes."
+    },
+    {
+      "slug": "tolan",
+      "name": "Tolan",
+      "role": "Forgeron du marché",
+      "firstChapter": 140,
+      "description": "Répare tout ce qui brûle encore. Échange ses services contre des histoires plutôt que contre des pièces."
+    },
+    {
+      "slug": "ysolde",
+      "name": "Ysolde",
+      "role": "Capitaine de l'Inquisition",
+      "firstChapter": 220,
+      "description": "Méthodique, patiente, jamais en retard. Elle a été la meilleure élève d'Oren."
+    },
+    {
+      "slug": "nahir",
+      "name": "Nahir",
+      "role": "Passeur des cendres",
+      "firstChapter": 305,
+      "description": "Guide les rares voyageurs qui osent traverser la mer grise. Ne prend jamais deux fois le même chemin."
+    },
+    {
+      "slug": "ilka",
+      "name": "Ilka",
+      "role": "Verrière",
+      "firstChapter": 410,
+      "description": "Façonne le verre-de-feu à mains nues. Les habitants des îles la consultent comme une oracle."
+    },
+    {
+      "slug": "le-gardien",
+      "name": "Le Gardien",
+      "role": "Veilleur du Puits",
+      "firstChapter": 895,
+      "description": "Personne ne sait depuis combien de temps il veille, ni ce qu'il garde exactement."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Ishara",
+      "firstChapter": 1,
+      "definition": "Cité suspendue au-dessus de la mer de cendres, reliée au ciel par des chaînes dont personne ne connaît l'origine."
+    },
+    {
+      "term": "Mer de cendres",
+      "firstChapter": 1,
+      "definition": "Étendue grise et tiède qui recouvre le monde sous la cité. On dit qu'elle respire la nuit."
+    },
+    {
+      "term": "Le dernier feu",
+      "firstChapter": 1,
+      "definition": "Seule flamme encore vivante connue. Elle brûle au sommet du temple et chauffe toute la cité."
+    },
+    {
+      "term": "Porteurs d'eau",
+      "firstChapter": 1,
+      "definition": "Guilde chargée de distribuer l'eau des citernes. Ses membres circulent partout sans être remarqués."
+    },
+    {
+      "term": "L'Ordre de la Flamme",
+      "firstChapter": 2,
+      "definition": "Clergé qui garde le dernier feu et décide de sa répartition entre les quartiers."
+    },
+    {
+      "term": "Extinction",
+      "firstChapter": 5,
+      "definition": "Nom donné au don de Kael : la capacité d'éteindre une flamme d'un simple contact."
+    },
+    {
+      "term": "Inquisition",
+      "firstChapter": 12,
+      "definition": "Bras armé de l'Ordre. Ses membres portent un masque de fer noirci et ne le retirent jamais en public."
+    },
+    {
+      "term": "Braise-monnaie",
+      "firstChapter": 132,
+      "definition": "Petites pierres encore chaudes qui servent de monnaie au marché des braises."
+    },
+    {
+      "term": "Passeurs",
+      "firstChapter": 305,
+      "definition": "Guides capables de lire les courants de la mer de cendres."
+    },
+    {
+      "term": "Verre-de-feu",
+      "firstChapter": 403,
+      "definition": "Verre né d'un feu ancien. Il garde la chaleur pendant des années et parfois des images."
+    },
+    {
+      "term": "Le Concile",
+      "firstChapter": 490,
+      "definition": "Assemblée des sept grands prêtres, réunie une seule fois par génération."
+    },
+    {
+      "term": "Le premier feu",
+      "firstChapter": 890,
+      "definition": "Source supposée de toutes les flammes du monde, dont le dernier feu ne serait qu'une étincelle."
     }
   ],
   "chapterTitleParts": {

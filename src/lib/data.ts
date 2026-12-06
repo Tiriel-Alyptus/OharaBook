@@ -1,5 +1,7 @@
 /**
  * Accès aux données simulé : tout vient de `src/data/catalog.json`.
+ * Le site est consacré à une seule série ; ses chapitres, pages et
+ * commentaires sont générés de façon déterministe.
  * Les fonctions sont asynchrones (petite latence simulée) pour pouvoir être
  * remplacées par une vraie API sans toucher aux écrans.
  *
@@ -8,11 +10,11 @@
  * reçoivent les données en props.
  */
 import catalog from "@/data/catalog.json";
-import type { Chapter, Comment, Manga, Page } from "./types";
+import type { Arc, Chapter, Character, Comment, GlossaryEntry, Manga, Page } from "./types";
 
 const LATENCY_MS = 120;
 const DAY = 86_400_000;
-/** Écart entre deux chapitres d'une même série : une semaine. */
+/** Écart entre deux chapitres : une semaine. */
 const CHAPTER_INTERVAL = 7 * DAY;
 /** Format des pages de remplacement. */
 const PAGE_SIZE = { width: 800, height: 1200 };
@@ -20,12 +22,21 @@ const PAGE_POOL = 12;
 
 const wait = () => new Promise((r) => setTimeout(r, LATENCY_MS));
 
-const mangas: Manga[] = catalog.mangas.map((m) => ({
-  ...m,
-  status: m.status as Manga["status"],
+const series: Manga = {
+  ...catalog.series,
+  status: catalog.series.status as Manga["status"],
+};
+
+const arcs: Arc[] = catalog.arcs.map((a, i) => ({
+  ...a,
+  number: i + 1,
+  imageUrl: `/placeholders/arcs/${a.slug}.webp`,
 }));
-const byId = new Map(mangas.map((m) => [m.id, m]));
-const bySlug = new Map(mangas.map((m) => [m.slug, m]));
+
+const characters: Character[] = catalog.characters.map((c) => ({
+  ...c,
+  imageUrl: `/placeholders/characters/${c.slug}.webp`,
+}));
 
 /** Hash déterministe (FNV-1a) pour varier titres, pages et commentaires. */
 function seed(...parts: (string | number)[]) {
@@ -34,94 +45,31 @@ function seed(...parts: (string | number)[]) {
   return h >>> 0;
 }
 
-const chapterId = (mangaId: string, number: number) => `${mangaId}-c${number}`;
+const isChapter = (n: number) => Number.isInteger(n) && n >= 1 && n <= series.chapterCount;
 
-function parseChapterId(id: string) {
-  const match = /^(.+)-c(\d+)$/.exec(id);
-  if (!match) return null;
-  const manga = byId.get(match[1]);
-  const number = Number(match[2]);
-  if (!manga || number < 1 || number > manga.chapterCount) return null;
-  return { manga, number };
-}
-
-function chapterTitle(manga: Manga, number: number) {
+function chapterTitle(number: number) {
   const { heads, tails } = catalog.chapterTitleParts;
-  const s = seed(manga.id, number);
+  const s = seed(series.id, number);
   const head = heads[s % heads.length];
   const tail = tails[Math.floor(s / heads.length) % tails.length];
   return tail ? `${head} ${tail}` : head;
 }
 
-function buildChapter(manga: Manga, number: number): Chapter {
-  const age = (manga.chapterCount - number) * CHAPTER_INTERVAL;
+function buildChapter(number: number): Chapter {
+  const age = (series.chapterCount - number) * CHAPTER_INTERVAL;
   return {
-    id: chapterId(manga.id, number),
-    mangaId: manga.id,
+    id: `${series.id}-c${number}`,
+    mangaId: series.id,
     number,
-    title: chapterTitle(manga, number),
-    publishedAt: new Date(Date.parse(manga.updatedAt) - age).toISOString(),
-    pageCount: 16 + (seed(manga.id, number, "pages") % 9),
+    title: chapterTitle(number),
+    publishedAt: new Date(Date.parse(series.updatedAt) - age).toISOString(),
+    pageCount: 16 + (seed(series.id, number, "pages") % 9),
   };
 }
 
-export async function getMangas(): Promise<Manga[]> {
-  "use cache";
-  await wait();
-  return mangas;
-}
-
-export async function getMangaBySlug(slug: string): Promise<Manga | null> {
-  "use cache";
-  await wait();
-  return bySlug.get(slug) ?? null;
-}
-
-/** Manga mis en avant dans le hero de l'accueil. */
-export async function getFeatured(): Promise<Manga> {
-  "use cache";
-  await wait();
-  return bySlug.get(catalog.featuredSlug) ?? mangas[0];
-}
-
-/** Mangas triés du plus récemment mis à jour au plus ancien. */
-export async function getLatestReleases(limit = 12): Promise<Manga[]> {
-  "use cache";
-  await wait();
-  return [...mangas]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, limit);
-}
-
-/** Tous les chapitres d'un manga, du plus récent au plus ancien. */
-export async function getChapters(mangaId: string): Promise<Chapter[]> {
-  "use cache";
-  await wait();
-  const manga = byId.get(mangaId);
-  if (!manga) return [];
-  return Array.from({ length: manga.chapterCount }, (_, i) =>
-    buildChapter(manga, manga.chapterCount - i),
-  );
-}
-
-export async function getChapter(mangaId: string, number: number): Promise<Chapter | null> {
-  "use cache";
-  await wait();
-  const manga = byId.get(mangaId);
-  if (!manga || !Number.isInteger(number) || number < 1 || number > manga.chapterCount) {
-    return null;
-  }
-  return buildChapter(manga, number);
-}
-
-/** Pages d'un chapitre, dans l'ordre de lecture. */
-export async function getPages(chapterId: string): Promise<Page[]> {
-  "use cache";
-  await wait();
-  const parsed = parseChapterId(chapterId);
-  if (!parsed) return [];
-  const { pageCount } = buildChapter(parsed.manga, parsed.number);
-  const offset = seed(chapterId) % PAGE_POOL;
+function buildPages(number: number): Page[] {
+  const { id, pageCount } = buildChapter(number);
+  const offset = seed(id) % PAGE_POOL;
   return Array.from({ length: pageCount }, (_, i) => ({
     index: i + 1,
     url: `/placeholders/pages/page-${String(((offset + i) % PAGE_POOL) + 1).padStart(2, "0")}.webp`,
@@ -129,14 +77,55 @@ export async function getPages(chapterId: string): Promise<Page[]> {
   }));
 }
 
-/** Commentaires d'un chapitre, du plus récent au plus ancien. */
-export async function getComments(chapterId: string): Promise<Comment[]> {
+/** La série du site. */
+export async function getSeries(): Promise<Manga> {
   "use cache";
   await wait();
-  const parsed = parseChapterId(chapterId);
-  if (!parsed) return [];
+  return series;
+}
+
+/** Arcs, dans l'ordre de lecture. */
+export async function getArcs(): Promise<Arc[]> {
+  "use cache";
+  await wait();
+  return arcs;
+}
+
+/** Arc qui contient le chapitre `number`. */
+export async function getArcOf(number: number): Promise<Arc | null> {
+  "use cache";
+  await wait();
+  return arcs.find((a) => number >= a.start && number <= a.end) ?? null;
+}
+
+/** Tous les chapitres, du plus récent au plus ancien. */
+export async function getChapters(): Promise<Chapter[]> {
+  "use cache";
+  await wait();
+  return Array.from({ length: series.chapterCount }, (_, i) => buildChapter(series.chapterCount - i));
+}
+
+export async function getChapter(number: number): Promise<Chapter | null> {
+  "use cache";
+  await wait();
+  return isChapter(number) ? buildChapter(number) : null;
+}
+
+/** Pages d'un chapitre, dans l'ordre de lecture. */
+export async function getPages(number: number): Promise<Page[]> {
+  "use cache";
+  await wait();
+  return isChapter(number) ? buildPages(number) : [];
+}
+
+/** Commentaires d'un chapitre, du plus récent au plus ancien. */
+export async function getComments(number: number): Promise<Comment[]> {
+  "use cache";
+  await wait();
+  if (!isChapter(number)) return [];
+  const { id: chapterId, publishedAt } = buildChapter(number);
   const { authors, bodies } = catalog.comments;
-  const published = Date.parse(buildChapter(parsed.manga, parsed.number).publishedAt);
+  const published = Date.parse(publishedAt);
   const count = 3 + (seed(chapterId, "count") % 5);
   return Array.from({ length: count }, (_, i) => {
     const s = seed(chapterId, i);
@@ -151,4 +140,35 @@ export async function getComments(chapterId: string): Promise<Comment[]> {
       createdAt: new Date(published + (count - i) * (5 + (s % 15)) * 60_000).toISOString(),
     };
   });
+}
+
+/** Personnages, par ordre d'apparition. */
+export async function getCharacters(): Promise<Character[]> {
+  "use cache";
+  await wait();
+  return characters;
+}
+
+/** Glossaire, par ordre d'apparition. */
+export async function getGlossary(): Promise<GlossaryEntry[]> {
+  "use cache";
+  await wait();
+  return catalog.glossary;
+}
+
+/**
+ * Adresses à mettre en cache pour lire un arc hors ligne :
+ * la page de chaque chapitre et toutes ses images.
+ */
+export async function getArcOfflineUrls(slug: string): Promise<string[] | null> {
+  "use cache";
+  await wait();
+  const arc = arcs.find((a) => a.slug === slug);
+  if (!arc) return null;
+  const urls = new Set<string>();
+  for (let n = arc.start; n <= arc.end; n++) {
+    urls.add(`/lire/${n}`);
+    for (const p of buildPages(n)) urls.add(p.url);
+  }
+  return [...urls];
 }
