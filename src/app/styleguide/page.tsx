@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Download, Heart, Info, Play, User, UserRound } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { ChevronLeft, ChevronRight, Download, Heart, Info, Play, User } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,7 +9,6 @@ import {
   IconButton,
   Pill,
   ProgressBar,
-  SearchField,
   SectionTitle,
   Spinner,
 } from "@/components/ui";
@@ -54,16 +52,7 @@ function Cover({ title, chapter, date }: { title: string; chapter: number; date:
 
 export default function StyleguidePage() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-16 px-5 py-8 md:px-10">
-      {/* Barre de navigation : logo, recherche, compte */}
-      <header className="flex items-center justify-between gap-4">
-        <Logo />
-        <div className="flex items-center gap-3">
-          <SearchField className="hidden w-64 sm:flex" />
-          <IconButton label="Mon compte" variant="account" icon={<UserRound />} />
-        </div>
-      </header>
-
+    <div className="mx-auto w-full max-w-6xl space-y-16 px-5 pt-[calc(var(--spacing-navbar)+2rem)] pb-8 md:px-10">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-block border border-border bg-linear-to-br from-accent-deep via-bg-secondary to-bg-primary p-8 md:p-14">
         <div className="max-w-2xl space-y-5">

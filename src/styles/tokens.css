@@ -40,6 +40,7 @@
   --color-bg-elevated-hover: #262626; /* bouton gris sombre au survol */
   --color-accent-deep: #881337; /* fin du dégradé rouge bordeaux */
   --color-overlay: rgba(0, 0, 0, 0.6); /* voiles, fond de tiroir */
+  --color-bg-navbar: rgba(10, 10, 10, 0.8); /* barre de navigation après défilement */
   --color-white: #ffffff; /* bouton blanc plein */
   --color-black: #000000; /* texte du bouton blanc, liseuse */
 
@@ -47,6 +48,9 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --tracking-label: 0.1em;
   --tracking-hero: -0.025em;
+
+  /* --- Mise en page --- */
+  --spacing-navbar: 4rem; /* hauteur de la barre fixe : pt-navbar sous la barre */
 
   /* --- Rayons (section 4.4) --- */
   --radius-button: 12px;

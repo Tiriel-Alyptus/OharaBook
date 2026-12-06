@@ -10,3 +10,20 @@ export const SITE = {
   tagline: "Lecture de mangas en ligne",
   locale: "fr",
 } as const;
+
+/** Liens du menu principal (barre de navigation, tiroir sur mobile). */
+export const NAV_LINKS = [
+  { href: "/explorer", label: "Explorer" },
+  { href: "/populaire", label: "Populaire" },
+  { href: "/genres", label: "Genres" },
+  { href: "/ma-liste", label: "Ma Liste" },
+] as const;
+
+/** Page qui reçoit la recherche de la barre de navigation (`?q=`). */
+export const SEARCH_PATH = "/explorer";
+
+/**
+ * Routes sans barre de navigation globale : la liseuse a sa propre barre.
+ * Préfixes de chemin, ex. "/lire" couvre "/lire/aster/128".
+ */
+export const NAV_HIDDEN_PREFIXES = ["/lire"] as const;
