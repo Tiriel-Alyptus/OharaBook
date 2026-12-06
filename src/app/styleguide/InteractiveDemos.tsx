@@ -1,8 +1,8 @@
 "use client";
 
-import { Download, LogIn, MessageSquare, RotateCcw } from "lucide-react";
+import { LogIn, MessageSquare } from "lucide-react";
 import { useState } from "react";
-import { Button, Drawer, Dropdown, IconButton, type DropdownItem } from "@/components/ui";
+import { Button, Drawer, Dropdown, type DropdownItem } from "@/components/ui";
 
 const chapters: DropdownItem[] = Array.from({ length: 12 }, (_, i) => {
   const n = 12 - i;
@@ -29,10 +29,6 @@ export function DropdownDemo() {
           trigger={<span>Chapitre {value}</span>}
         />
       </div>
-      <p className="max-w-sm text-sm text-text-description">
-        Chapitre actif : barre rouge à gauche. Chapitres lus : coche. Clavier : flèches, Début/Fin,
-        Entrée, Échap.
-      </p>
     </div>
   );
 }
@@ -43,15 +39,14 @@ export function DrawerDemo() {
     <>
       <div className="flex flex-wrap gap-3">
         <Button variant="glass" leftIcon={<MessageSquare className="size-4" />} onClick={() => setOpen(true)}>
-          Ouvrir les commentaires
+          Commentaires
         </Button>
       </div>
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
         title="Commentaires (3)"
-        footer={<p className="text-xs text-text-muted">Démo du composant Drawer.</p>}
-      >
+              >
         <div className="mb-6 grid gap-2">
           <Button variant="primary-red" leftIcon={<LogIn className="size-4" />}>
             Se connecter
@@ -79,42 +74,5 @@ export function DrawerDemo() {
         </ul>
       </Drawer>
     </>
-  );
-}
-
-export function FadeInZoomDemo() {
-  const [key, setKey] = useState(0);
-  return (
-    <div className="flex items-center gap-4">
-      <div
-        key={key}
-        className="flex h-20 w-40 items-center justify-center rounded-card border border-border bg-bg-secondary text-sm text-text-secondary animate-fade-in-zoom"
-      >
-        fadeInZoom
-      </div>
-      <IconButton label="Rejouer l'animation" icon={<RotateCcw />} onClick={() => setKey((k) => k + 1)} />
-    </div>
-  );
-}
-
-export function ReaderToolbarDemo() {
-  const [mode, setMode] = useState<"vertical" | "horizontal">("vertical");
-  const [zoom, setZoom] = useState(55);
-  return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-black p-3">
-      <IconButton variant="dark" shape="square" label="Télécharger" icon={<Download />} />
-      <IconButton variant="dark" shape="square" label="Commentaires" icon={<MessageSquare />} />
-      <div className="flex items-center gap-1 rounded-button border border-border bg-bg-secondary px-1">
-        <IconButton variant="ghost" shape="square" size="sm" label="Dézoomer" icon={<span>−</span>} onClick={() => setZoom((z) => Math.max(25, z - 5))} />
-        <span className="label-tech w-12 text-center text-text-secondary tabular-nums">{zoom} %</span>
-        <IconButton variant="ghost" shape="square" size="sm" label="Zoomer" icon={<span>+</span>} onClick={() => setZoom((z) => Math.min(200, z + 5))} />
-      </div>
-      <Button size="sm" variant="dark" uppercase onClick={() => setMode("vertical")} active={mode === "vertical"}>
-        Vertical
-      </Button>
-      <Button size="sm" variant="dark" uppercase onClick={() => setMode("horizontal")} active={mode === "horizontal"}>
-        Horizontal
-      </Button>
-    </div>
   );
 }
