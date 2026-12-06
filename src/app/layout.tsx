@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: SITE.tagline,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang={SITE.locale} className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans bg-bg-primary text-text-primary">
