@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Download, MessageSquare } from "l
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Button, Dropdown, IconButton, ProgressBar } from "@/components/ui";
+import { Button, Dropdown, IconButton, ProgressBar, Spinner } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { markChapterRead, saveProgress, useReadChapters, useReaderSettings } from "@/lib/progress";
 import type { Chapter, Comment, Manga, Page } from "@/lib/types";
@@ -13,17 +13,32 @@ import { SettingsMenu } from "./SettingsMenu";
 import { VERTICAL_BASE_WIDTH, clampZoom } from "./zoom";
 
 type ReaderProps = {
-  manga: Manga;
+  manga: Pick<Manga, "id" | "slug" | "title">;
   chapter: Chapter;
   /** Tous les chapitres, du plus récent au plus ancien. */
   chapters: Chapter[];
+  /** Une page sans `url` est en cours de préparation (voir `onNeedPages`). */
   pages: Page[];
-  comments: Comment[];
+  /** Sans commentaires, le bouton des commentaires est masqué. */
+  comments?: Comment[];
   /** Page d'ouverture, à partir de 0 (paramètre ?page=). */
   initialPage: number;
+  /** Lien du bouton retour (fiche du manga par défaut). */
+  backHref?: string;
+  /** Lien d'un chapitre (ou d'un tome) d'après son numéro. */
+  chapterHref?: (number: number) => string;
+  /** Nom d'une unité de lecture : « Chapitre » par défaut, « Tome » pour un volume. */
+  unitLabel?: string;
+  /**
+   * Pages produites à la demande : appelé avec les pages à préparer autour de la
+   * page courante (indices à partir de 0, la plus urgente d'abord).
+   */
+  onNeedPages?: (indices: number[]) => void;
 };
 
-const chapterHref = (slug: string, number: number) => `/manga/${slug}/${number}`;
+/** Pages préparées à l'avance autour de la page courante. */
+const PREFETCH_BEHIND = 1;
+const PREFETCH_AHEAD = 3;
 
 const squareLink =
   "inline-flex size-10 shrink-0 items-center justify-center rounded-button border border-border bg-bg-secondary " +
@@ -35,7 +50,18 @@ function subscribeFullscreen(cb: () => void) {
   return () => document.removeEventListener("fullscreenchange", cb);
 }
 
-export function Reader({ manga, chapter, chapters, pages, comments, initialPage }: ReaderProps) {
+export function Reader({
+  manga,
+  chapter,
+  chapters,
+  pages,
+  comments,
+  initialPage,
+  backHref = `/manga/${manga.slug}`,
+  chapterHref,
+  unitLabel = "Chapitre",
+  onNeedPages,
+}: ReaderProps) {
   const router = useRouter();
   const [settings, updateSettings] = useReaderSettings();
   const zoom = clampZoom(settings.zoom);
@@ -50,17 +76,30 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
   const [page, setPage] = useState(initialPage);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const pageRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const pageRefs = useRef<(HTMLElement | null)[]>([]);
 
   const total = pages.length;
   const last = total - 1;
   const prevChapter = chapters.find((c) => c.number === chapter.number - 1);
   const nextChapter = chapters.find((c) => c.number === chapter.number + 1);
 
-  const goToChapter = useCallback(
-    (c: Chapter | undefined) => c && router.push(chapterHref(manga.slug, c.number)),
-    [router, manga.slug],
+  const hrefOf = useCallback(
+    (number: number) => (chapterHref ? chapterHref(number) : `/manga/${manga.slug}/${number}`),
+    [chapterHref, manga.slug],
   );
+  const goToChapter = useCallback(
+    (c: Chapter | undefined) => c && router.push(hrefOf(c.number)),
+    [router, hrefOf],
+  );
+
+  /* Pages produites à la demande : la courante, puis les suivantes, puis la précédente. */
+  useEffect(() => {
+    if (!onNeedPages) return;
+    const wanted = [page];
+    for (let i = 1; i <= PREFETCH_AHEAD; i++) wanted.push(page + i);
+    for (let i = 1; i <= PREFETCH_BEHIND; i++) wanted.push(page - i);
+    onNeedPages(wanted.filter((i) => i >= 0 && i <= last));
+  }, [onNeedPages, page, last]);
 
   /* Mode vertical : se placer sur la page courante (ouverture, changement de mode). */
   useEffect(() => {
@@ -131,12 +170,13 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
 
   const hasPrevious = vertical ? !!prevChapter : page > 0 || !!prevChapter;
   const hasNext = vertical ? !!nextChapter : page < last || !!nextChapter;
+  const current = pages[page];
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col bg-black">
       {/* --- Barre du haut --- */}
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-black px-3 sm:px-4">
-        <Link href={`/manga/${manga.slug}`} aria-label={`Retour à ${manga.title}`} title="Retour" className={squareLink}>
+        <Link href={backHref} aria-label={`Retour à ${manga.title}`} title="Retour" className={squareLink}>
           <ArrowLeft aria-hidden />
         </Link>
         <span aria-hidden className="h-8 w-px bg-border" />
@@ -147,7 +187,7 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
           </p>
           <div className="flex items-center">
             <IconButton
-              label="Chapitre précédent"
+              label={`${unitLabel} précédent`}
               icon={<ChevronLeft />}
               variant="ghost"
               shape="square"
@@ -156,18 +196,18 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
               onClick={() => goToChapter(prevChapter)}
             />
             <Dropdown
-              label="Chapitres"
+              label={`${unitLabel}s`}
               value={String(chapter.number)}
-              onChange={(n) => router.push(chapterHref(manga.slug, Number(n)))}
+              onChange={(n) => router.push(hrefOf(Number(n)))}
               menuClassName="w-64"
               items={chapters.map((c) => ({
                 value: String(c.number),
-                label: `Chapitre ${c.number}`,
+                label: `${unitLabel} ${c.number}`,
                 checked: readChapters.has(c.number) && c.number !== chapter.number,
               }))}
             />
             <IconButton
-              label="Chapitre suivant"
+              label={`${unitLabel} suivant`}
               icon={<ChevronRight />}
               variant="ghost"
               shape="square"
@@ -179,23 +219,27 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
         </div>
 
         <div className="flex items-center gap-2">
-          <a
-            href={pages[page]?.url}
-            download={`${manga.slug}-ch${chapter.number}-p${page + 1}`}
-            aria-label="Télécharger la page"
-            title="Télécharger la page"
-            className={cn(squareLink, "max-sm:hidden")}
-          >
-            <Download aria-hidden />
-          </a>
-          <IconButton
-            label="Commentaires"
-            icon={<MessageSquare />}
-            variant="dark"
-            shape="square"
-            active={commentsOpen}
-            onClick={() => setCommentsOpen(true)}
-          />
+          {current?.url && (
+            <a
+              href={current.url}
+              download={`${manga.slug}-ch${chapter.number}-p${page + 1}`}
+              aria-label="Télécharger la page"
+              title="Télécharger la page"
+              className={cn(squareLink, "max-sm:hidden")}
+            >
+              <Download aria-hidden />
+            </a>
+          )}
+          {comments && (
+            <IconButton
+              label="Commentaires"
+              icon={<MessageSquare />}
+              variant="dark"
+              shape="square"
+              active={commentsOpen}
+              onClick={() => setCommentsOpen(true)}
+            />
+          )}
           <SettingsMenu
             prefs={{ mode: settings.mode, zoom }}
             onChange={updateSettings}
@@ -214,25 +258,31 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
         >
           {vertical ? (
             <div className="flex flex-col items-center gap-4 px-4 py-6">
-              {pages.map((p, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={p.index}
-                  ref={(el) => {
-                    pageRefs.current[i] = el;
-                  }}
-                  src={p.url}
-                  alt={`Page ${p.index}`}
-                  width={p.width}
-                  height={p.height}
-                  loading={Math.abs(i - initialPage) < 3 ? "eager" : "lazy"}
-                  className="h-auto bg-bg-secondary"
-                  style={{
-                    width: `min(100cqw - 2rem, ${(VERTICAL_BASE_WIDTH * zoom) / 100}px)`,
-                    aspectRatio: `${p.width} / ${p.height}`,
-                  }}
-                />
-              ))}
+              {pages.map((p, i) => {
+                const ref = (el: HTMLElement | null) => {
+                  pageRefs.current[i] = el;
+                };
+                const style = {
+                  width: `min(100cqw - 2rem, ${(VERTICAL_BASE_WIDTH * zoom) / 100}px)`,
+                  aspectRatio: `${p.width} / ${p.height}`,
+                };
+                return p.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={p.index}
+                    ref={ref}
+                    src={p.url}
+                    alt={`Page ${p.index}`}
+                    width={p.width}
+                    height={p.height}
+                    loading={Math.abs(i - initialPage) < 3 ? "eager" : "lazy"}
+                    className="h-auto bg-bg-secondary"
+                    style={style}
+                  />
+                ) : (
+                  <PagePlaceholder key={p.index} ref={ref} index={p.index} style={style} />
+                );
+              })}
             </div>
           ) : (
             <div
@@ -243,22 +293,32 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
                 else next();
               }}
             >
-              {pages[page] && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={pages[page].index}
-                  src={pages[page].url}
-                  alt={`Page ${pages[page].index}`}
-                  width={pages[page].width}
-                  height={pages[page].height}
-                  className="m-auto w-auto max-w-none bg-bg-secondary select-none"
-                  draggable={false}
-                  style={{
-                    height: `calc((100cqh - 2rem) * ${zoom / 100})`,
-                    aspectRatio: `${pages[page].width} / ${pages[page].height}`,
-                  }}
-                />
-              )}
+              {current &&
+                (current.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={current.index}
+                    src={current.url}
+                    alt={`Page ${current.index}`}
+                    width={current.width}
+                    height={current.height}
+                    className="m-auto w-auto max-w-none bg-bg-secondary select-none"
+                    draggable={false}
+                    style={{
+                      height: `calc((100cqh - 2rem) * ${zoom / 100})`,
+                      aspectRatio: `${current.width} / ${current.height}`,
+                    }}
+                  />
+                ) : (
+                  <PagePlaceholder
+                    index={current.index}
+                    className="m-auto"
+                    style={{
+                      height: `calc((100cqh - 2rem) * ${zoom / 100})`,
+                      aspectRatio: `${current.width} / ${current.height}`,
+                    }}
+                  />
+                ))}
             </div>
           )}
         </div>
@@ -286,7 +346,13 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
         </Button>
 
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-          <ProgressBar value={page + 1} max={total} size="thin" label="Progression du chapitre" className="max-w-xl" />
+          <ProgressBar
+            value={page + 1}
+            max={total}
+            size="thin"
+            label={`Progression du ${unitLabel.toLowerCase()}`}
+            className="max-w-xl"
+          />
           <p className="label-tech text-text-muted tabular-nums" aria-live="polite">
             Page {page + 1} / {total}
           </p>
@@ -304,7 +370,25 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
         </Button>
       </footer>
 
-      <CommentsPanel open={commentsOpen} onClose={() => setCommentsOpen(false)} comments={comments} />
+      {comments && (
+        <CommentsPanel open={commentsOpen} onClose={() => setCommentsOpen(false)} comments={comments} />
+      )}
+    </div>
+  );
+}
+
+type PagePlaceholderProps = {
+  index: number;
+  style: React.CSSProperties;
+  className?: string;
+  ref?: React.Ref<HTMLDivElement>;
+};
+
+/** Emplacement d'une page encore en préparation, aux dimensions de la page. */
+function PagePlaceholder({ index, style, className, ref }: PagePlaceholderProps) {
+  return (
+    <div ref={ref} className={cn("flex items-center justify-center bg-bg-secondary", className)} style={style}>
+      <Spinner size={24} label={`Préparation de la page ${index}`} />
     </div>
   );
 }

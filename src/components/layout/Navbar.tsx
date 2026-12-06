@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Drawer, IconButton, SearchField } from "@/components/ui";
-import { NAV_HIDDEN_PATTERNS, NAV_LINKS, SEARCH_PATH } from "@/config/site";
+import { LIBRARY_NAV_LINK, NAV_HIDDEN_PATTERNS, NAV_LINKS, SEARCH_PATH } from "@/config/site";
 import { cn } from "@/lib/cn";
 
 /** Seuil de défilement (px) à partir duquel la barre devient opaque. */
@@ -28,9 +28,11 @@ function SearchForm({ className }: { className?: string }) {
  * Barre de navigation globale, fixe en haut.
  * Transparente au-dessus du hero, puis noire translucide floutée après défilement
  * (classe `navbar--scrolled`). Sous `lg`, les liens et la recherche passent dans un tiroir.
+ * `showLibrary` ajoute le lien de la bibliothèque locale (si `LOCAL_LIBRARY_DIR` est définie).
  */
-export function Navbar() {
+export function Navbar({ showLibrary = false }: { showLibrary?: boolean }) {
   const pathname = usePathname();
+  const links = showLibrary ? [...NAV_LINKS, LIBRARY_NAV_LINK] : NAV_LINKS;
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -58,7 +60,7 @@ export function Navbar() {
 
         <nav aria-label="Navigation principale" className="ml-6 hidden lg:block">
           <ul className="flex items-center gap-7">
-            {NAV_LINKS.map((link) => {
+            {links.map((link) => {
               const active = isActive(pathname, link.href);
               return (
                 <li key={link.href}>
@@ -89,7 +91,7 @@ export function Navbar() {
         <SearchForm className="mb-6" />
         <nav aria-label="Navigation principale">
           <ul className="space-y-1">
-            {NAV_LINKS.map((link) => {
+            {links.map((link) => {
               const active = isActive(pathname, link.href);
               return (
                 <li key={link.href}>
