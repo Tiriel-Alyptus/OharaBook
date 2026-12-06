@@ -27,4 +27,10 @@ export const SEARCH_PATH = "/explorer";
  * Motifs testés contre le chemin : /manga/[slug]/[number] est masqué,
  * la fiche /manga/[slug] garde la barre.
  */
-export const NAV_HIDDEN_PATTERNS: readonly RegExp[] = [/^\/manga\/[^/]+\/\d+\/?$/];
+export const NAV_HIDDEN_PATTERNS: readonly RegExp[] = [
+  /^\/manga\/[^/]+\/\d+\/?$/,
+  /^\/bibliotheque\/[^/]+\/\d+\/?$/,
+];
+
+/** Lien de la bibliothèque locale, ajouté au menu seulement si elle est activée. */
+export const LIBRARY_NAV_LINK = { href: "/bibliotheque", label: "Bibliothèque" } as const;

@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# bibliothèque locale : PDF personnels, jamais versionnés (voir LOCAL_LIBRARY_DIR)
+/local-library/
+*.pdf
