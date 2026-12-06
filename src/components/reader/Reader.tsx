@@ -1,9 +1,19 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, MessageSquare } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Maximize,
+  MessageSquare,
+  Minimize,
+  PanelTop,
+  PanelTopClose,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dropdown, IconButton, ProgressBar } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { markChapterRead, saveProgress, useReadChapters, useReaderSettings } from "@/lib/progress";
@@ -30,22 +40,16 @@ const squareLink =
   "text-text-secondary transition-all duration-300 ease-ui hover:border-border-hover hover:text-text-primary " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&>svg]:size-[1.15rem]";
 
-function subscribeFullscreen(cb: () => void) {
-  document.addEventListener("fullscreenchange", cb);
-  return () => document.removeEventListener("fullscreenchange", cb);
-}
-
 export function Reader({ manga, chapter, chapters, pages, comments, initialPage }: ReaderProps) {
   const router = useRouter();
   const [settings, updateSettings] = useReaderSettings();
   const zoom = clampZoom(settings.zoom);
   const vertical = settings.mode === "vertical";
   const readChapters = useReadChapters(manga.id);
-  const fullscreen = useSyncExternalStore(
-    subscribeFullscreen,
-    () => document.fullscreenElement !== null,
-    () => false,
-  );
+  /* Plein écran : lecture immersive (barres masquées) ; le plein écran du navigateur s'y ajoute quand il existe. */
+  const [fullscreen, setFullscreen] = useState(false);
+  const [barsShown, setBarsShown] = useState(false);
+  const immersive = fullscreen && !barsShown;
 
   const [page, setPage] = useState(initialPage);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -124,10 +128,40 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
     return () => document.removeEventListener("keydown", onKey);
   }, [vertical, commentsOpen, previous, next]);
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.();
-  };
+  const toggleFullscreen = useCallback(() => {
+    setBarsShown(false);
+    if (fullscreen) {
+      setFullscreen(false);
+      if (document.fullscreenElement) void document.exitFullscreen();
+    } else {
+      setFullscreen(true);
+      void document.documentElement.requestFullscreen?.()?.catch(() => {});
+    }
+  }, [fullscreen]);
+
+  /* Échap (ou toute sortie du plein écran navigateur) quitte aussi la lecture immersive. */
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) {
+        setFullscreen(false);
+        setBarsShown(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  /* Raccourci F : plein écran. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "f" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest("input, textarea, [role=listbox], [role=dialog]") || commentsOpen) return;
+      e.preventDefault();
+      toggleFullscreen();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [commentsOpen, toggleFullscreen]);
 
   const hasPrevious = vertical ? !!prevChapter : page > 0 || !!prevChapter;
   const hasNext = vertical ? !!nextChapter : page < last || !!nextChapter;
@@ -135,7 +169,9 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
   return (
     <div className="fixed inset-0 z-30 flex flex-col bg-black">
       {/* --- Barre du haut --- */}
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-black px-3 sm:px-4">
+      <header
+        className={cn("flex h-16 shrink-0 items-center gap-3 border-b border-border bg-black px-3 sm:px-4", immersive && "hidden")}
+      >
         <Link href={`/manga/${manga.slug}`} aria-label={`Retour à ${manga.title}`} title="Retour" className={squareLink}>
           <ArrowLeft aria-hidden />
         </Link>
@@ -188,6 +224,24 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
           >
             <Download aria-hidden />
           </a>
+          {fullscreen && (
+            <IconButton
+              label="Masquer les barres"
+              icon={<PanelTopClose />}
+              variant="dark"
+              shape="square"
+              onClick={() => setBarsShown(false)}
+            />
+          )}
+          <IconButton
+            label={fullscreen ? "Quitter le plein écran (F)" : "Plein écran (F)"}
+            icon={fullscreen ? <Minimize /> : <Maximize />}
+            variant="dark"
+            shape="square"
+            active={fullscreen}
+            onClick={toggleFullscreen}
+            className="max-sm:hidden"
+          />
           <IconButton
             label="Commentaires"
             icon={<MessageSquare />}
@@ -273,7 +327,9 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
       </main>
 
       {/* --- Barre du bas --- */}
-      <footer className="flex shrink-0 items-center gap-3 border-t border-border bg-black px-3 py-3 sm:gap-6 sm:px-4">
+      <footer
+        className={cn("flex shrink-0 items-center gap-3 border-t border-border bg-black px-3 py-3 sm:gap-6 sm:px-4", immersive && "hidden")}
+      >
         <Button
           variant="dark"
           size="sm"
@@ -303,6 +359,33 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
           <span className="max-sm:sr-only">Suivant</span>
         </Button>
       </footer>
+
+      {immersive && (
+        <>
+          <div className="absolute top-3 right-3 z-10 flex gap-2 opacity-30 transition-opacity duration-300 focus-within:opacity-100 hover:opacity-100">
+            <IconButton
+              label="Afficher les barres"
+              icon={<PanelTop />}
+              variant="dark"
+              shape="square"
+              onClick={() => setBarsShown(true)}
+            />
+            <IconButton
+              label="Quitter le plein écran (Échap)"
+              icon={<Minimize />}
+              variant="dark"
+              shape="square"
+              onClick={toggleFullscreen}
+            />
+          </div>
+          <p
+            aria-hidden
+            className="label-tech pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-text-muted tabular-nums"
+          >
+            Ch. {chapter.number} · {page + 1} / {total}
+          </p>
+        </>
+      )}
 
       <CommentsPanel open={commentsOpen} onClose={() => setCommentsOpen(false)} comments={comments} />
     </div>
