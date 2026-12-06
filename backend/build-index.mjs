@@ -9,7 +9,7 @@
  *
  * Le dossier de sortie est à copier tel quel dans /var/www/ohara-api/ sur le VPS.
  */
-import { closeSync, mkdirSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,12 +53,18 @@ const folders = readdirSync(src, { withFileTypes: true })
   .map((d) => ({ folder: d.name, number: Number(d.name.slice("scan_OP".length)) }))
   .sort((a, b) => a.number - b.number);
 
+// Pages à ne pas servir (crédits de scanlation) : liste produite par find-credit-pages.mjs.
+const creditFile = join(here, "credit-pages.json");
+const excluded = new Set(
+  existsSync(creditFile) ? JSON.parse(readFileSync(creditFile, "utf8")).map((c) => `${c.chapter}/${c.file}`) : [],
+);
+
 const summary = [];
 for (const { folder, number } of folders) {
   const files = readdirSync(join(src, folder))
     .filter((f) => /^\d+_\d+\.(webp|png)$/.test(f))
     .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-  const pages = files.map((file, i) => ({
+  const pages = files.filter((file) => !excluded.has(`${number}/${file}`)).map((file, i) => ({
     index: i + 1,
     file,
     ...imageSize(join(src, folder, file)),
@@ -72,5 +78,6 @@ for (const { folder, number } of folders) {
 writeFileSync(join(out, "v1", "chapters.json"), JSON.stringify({ chapters: summary }));
 
 const empty = summary.filter((c) => c.pageCount === 0).map((c) => c.number);
+console.log(`${excluded.size} pages exclues (crédits).`);
 console.log(`${summary.length} chapitres, ${summary.reduce((n, c) => n + c.pageCount, 0)} pages -> ${out}`);
 if (empty.length) console.warn(`Chapitres sans page : ${empty.join(", ")}`);

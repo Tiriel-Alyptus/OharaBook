@@ -42,6 +42,8 @@ node backend/build-index.mjs            # écrit backend/dist/v1/...
 scp -r backend/dist/v1 ubuntu@<vps>:/var/www/ohara-api/
 ```
 
+**Pages de crédits « Manga Moins »** : elles ne sont pas supprimées du disque mais exclues de l'index (`backend/credit-pages.json`, lu par `build-index.mjs`). Après l'ajout de nouveaux chapitres, relancer `node backend/find-credit-pages.mjs` (plusieurs minutes) puis régénérer l'index. Détection : grand fond vert, ou même image qui revient dans au moins 3 chapitres. Pour réafficher ces pages, vider la liste (`[]`) et reconstruire.
+
 **Visuels des arcs** (fonds des cartes d'arc, `/covers/arcs/<id-de-l-arc>.webp`) : générés depuis les pages couleur du dossier local, une page par arc (modifiable dans `backend/arc-art-overrides.json`).
 
 ```bash
