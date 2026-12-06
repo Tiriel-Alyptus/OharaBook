@@ -64,6 +64,25 @@ textarea {
     filter: blur(20px);
   }
 
+  /* Barre de navigation globale : transparente au-dessus du hero,
+     noire translucide floutée avec bordure basse après défilement. */
+  .navbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      backdrop-filter 0.3s ease;
+  }
+  .navbar--scrolled {
+    background-color: var(--color-bg-navbar);
+    backdrop-filter: blur(var(--blur-glass));
+    -webkit-backdrop-filter: blur(var(--blur-glass));
+    border-bottom-color: var(--color-border);
+  }
+
   /* Labels techniques : petites majuscules grasses, tracking large. */
   .label-tech {
     font-size: 0.75rem;
