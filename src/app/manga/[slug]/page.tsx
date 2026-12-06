@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ChapterList, type ChapterRow } from "@/components/manga/ChapterList";
+import { ArcChapterList, type ChapterRow } from "@/components/manga/ArcChapterList";
 import { MangaHeader } from "@/components/manga/MangaHeader";
 import { getChapters, getMangaBySlug, getMangas } from "@/lib/data";
 import { shortDate } from "@/lib/format";
@@ -38,7 +38,7 @@ export default async function MangaPage({ params }: Props) {
         firstChapter={chapters.at(-1)?.number}
         lastChapter={chapters.at(0)?.number}
       />
-      <ChapterList slug={manga.slug} chapters={rows} />
+      <ArcChapterList slug={manga.slug} chapters={rows} />
     </main>
   );
 }
