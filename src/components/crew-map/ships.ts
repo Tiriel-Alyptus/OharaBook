@@ -30,6 +30,23 @@ export async function loadHullModel(id: ShipId): Promise<THREE.Group> {
   if (!spec) throw new Error(`Aucun modèle 3D pour « ${id} »`);
   const gltf = await new GLTFLoader().loadAsync(spec.url);
 
+  // Les textures des coques sont des bois sombres, qui s'éteignent à côté des îles aux couleurs franches : on rend
+  // la coque mate, on relève sa teinte, et sa propre texture l'éclaire pour qu'elle reste lisible même à l'ombre.
+  gltf.scene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      const standard = material as THREE.MeshStandardMaterial;
+      if (!standard.isMeshStandardMaterial) continue;
+      standard.metalness = 0;
+      standard.roughness = Math.max(standard.roughness, 0.8);
+      standard.emissive.copy(standard.map ? new THREE.Color("#ffffff") : standard.color);
+      standard.emissiveMap = standard.map;
+      standard.emissiveIntensity = 0.6;
+      standard.color.multiplyScalar(1.3);
+    }
+  });
+
   const turned = new THREE.Group();
   turned.rotation.y = spec.yaw;
   turned.add(gltf.scene);

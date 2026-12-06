@@ -1,7 +1,7 @@
 "use client";
 
 import { Compass, LocateFixed, Maximize, Network, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui";
 import { CHARACTER_BY_ID, STANCES, firstVisit, type RelationType } from "@/data/crew-map";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,7 @@ import { ChapterBar } from "./ChapterBar";
 import { MapPanel, type SelectOptions } from "./MapPanel";
 import { RelationBoard } from "./RelationBoard";
 import { Stage } from "./stage";
-import type { RelationFilters, Selection, ViewMode } from "./types";
+import type { RelationFilters, Selection, ViewInsets, ViewMode } from "./types";
 import "./crew-map.css";
 
 export interface CrewMapProps {
@@ -20,6 +20,8 @@ export interface CrewMapProps {
   mangaId: string;
   /** Numéro du dernier chapitre publié. */
   latestChapter: number;
+  /** Crédits des modèles et des portraits, rangés sous le panneau. */
+  credits?: ReactNode;
 }
 
 const RELATION_TYPES: readonly RelationType[] = ["crew", "ally", "family", "rival", "enemy"];
@@ -27,6 +29,17 @@ const ALL_TYPES: ReadonlySet<RelationType> = new Set(RELATION_TYPES);
 
 /** En dessous de `lg` (1024 px), la page passe sur une seule colonne : le graphe 3D des relations y laisse la place au tableau de cartes. */
 const COMPACT = "(max-width: 1023.98px)";
+/**
+ * Ce que l'interface recouvre de la carte, en pixels : la barre du site en haut, le curseur de chapitre en bas et,
+ * sur grand écran, le panneau de droite (380 px, plus ses marges). La 3D cadre et centre dans ce qui reste.
+ */
+const WIDE_INSETS: ViewInsets = { top: 72, right: 404, bottom: 104, left: 0 };
+const COMPACT_INSETS: ViewInsets = { top: 72, right: 0, bottom: 96, left: 0 };
+/** Décalages communs aux éléments posés sur la carte : sous la barre du site, et à gauche du panneau. */
+const BELOW_NAVBAR = "top-[calc(var(--spacing-navbar)+0.5rem)]";
+const BESIDE_PANEL = "lg:right-[calc(380px+1.5rem)]";
+/** Le panneau lui-même, sur grand écran (classe écrite en entier : Tailwind ne voit pas les classes assemblées). */
+const PANEL_TOP = "lg:top-[calc(var(--spacing-navbar)+0.5rem)]";
 /** Nombre de personnages gardés pour le bouton « retour » du tableau. */
 const TRAIL_LENGTH = 20;
 
@@ -76,7 +89,7 @@ function BlankCard({ slug, onExploreAll }: { slug: string; onExploreAll: () => v
   );
 }
 
-export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
+export function CrewMap({ slug, mangaId, latestChapter, credits }: CrewMapProps) {
   const progress = useProgress(mangaId);
   const readChapters = useReadChapters(mangaId);
   const compact = useMediaQuery(COMPACT);
@@ -137,6 +150,9 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
   }, [supported]);
 
   // L'ordre compte : le chapitre et la sélection sont connus du plateau avant que la vue ne s'ouvre.
+  useEffect(() => {
+    stageRef.current?.setInsets(compact ? COMPACT_INSETS : WIDE_INSETS);
+  }, [compact, supported]);
   useEffect(() => {
     stageRef.current?.setFilters(filters);
   }, [filters]);
@@ -234,34 +250,28 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
 
   const hint = board ? BOARD_HINT : compact && tab === "world" ? COMPACT_WORLD_HINT : HINTS[tab];
 
-  return (
-    <div ref={rootRef} className="flex scroll-mt-20 flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6">
-        <div role="group" aria-label="Vue de la carte" className="grid grid-cols-2 gap-2 lg:flex">
-          <Button
-            variant="dark"
-            active={tab === "world"}
-            leftIcon={<Compass className="size-4" />}
-            onClick={() => switchTab("world")}
-            className="max-lg:w-full"
-          >
-            Voyage
-          </Button>
-          <Button
-            variant="dark"
-            active={tab === "relations"}
-            leftIcon={<Network className="size-4" />}
-            onClick={() => switchTab("relations")}
-            className="max-lg:w-full"
-          >
-            Relations
-          </Button>
-        </div>
-        <p className="text-xs text-text-muted">{hint}</p>
-      </div>
+  const tabs = (
+    <div role="group" aria-label="Vue de la carte" className="flex gap-1.5 rounded-card border border-border-glass bg-bg-navbar p-1.5 backdrop-blur-[var(--blur-glass)]">
+      <Button variant="dark" active={tab === "world"} leftIcon={<Compass className="size-4" />} onClick={() => switchTab("world")}>
+        Voyage
+      </Button>
+      <Button variant="dark" active={tab === "relations"} leftIcon={<Network className="size-4" />} onClick={() => switchTab("relations")}>
+        Relations
+      </Button>
+    </div>
+  );
 
+  return (
+    <div
+      ref={rootRef}
+      className={cn("relative scroll-mt-20 lg:h-full", board && "flex flex-col gap-4 px-4 pt-[calc(var(--spacing-navbar)+1rem)] pb-16 sm:px-6 lg:overflow-y-auto")}
+    >
       {board && (
-        <div className="flex flex-col gap-4">
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {tabs}
+            <p className="text-xs text-text-muted">{hint}</p>
+          </div>
           {blank ? (
             <div className="mx-auto">
               <BlankCard slug={slug} onExploreAll={exploreAll} />
@@ -288,12 +298,13 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
             onToggleSpoilers={toggleSpoilers}
             className="sticky bottom-3 z-20"
           />
-        </div>
+        </>
       )}
 
       {/* Le plateau reste monté (caché) sous le tableau : le recréer coûterait un contexte WebGL et ses textures. */}
-      <div className={board ? "hidden" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]"}>
-        <div className="relative h-[66vh] min-h-[480px] overflow-hidden rounded-block border border-border bg-bg-primary lg:h-[min(78vh,820px)]">
+      <div className={board ? "hidden" : "contents"}>
+        {/* La carte remplit la page : tout l'écran sur ordinateur, et sur téléphone presque tout, le haut du panneau dépassant en bas pour inviter à faire défiler. */}
+        <div className="relative h-[calc(100dvh-5rem)] min-h-[480px] overflow-hidden bg-bg-primary lg:absolute lg:inset-0 lg:h-auto lg:min-h-0">
           <div
             ref={hostRef}
             role="group"
@@ -302,49 +313,55 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
             onKeyDown={onKeyDown}
             className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
           />
+          {/* Voile sous la barre du site, transparente sur cette page : ses liens restent lisibles sur la mer. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/75 to-transparent" />
+
+          <div className={cn("absolute left-3 flex flex-col items-start gap-2 sm:left-4", BELOW_NAVBAR)}>
+            <div className="flex items-center gap-4">
+              {tabs}
+              <p className="pointer-events-none text-xs text-text-secondary [text-shadow:0_1px_6px_rgb(0_0_0/0.9)] max-xl:hidden">{hint}</p>
+            </div>
+            {!failed && tab === "relations" && (
+              <div role="group" aria-label="Types de liens" className="flex flex-wrap gap-1.5">
+                {RELATION_TYPES.map((type) => {
+                  const on = types.has(type);
+                  const { label, color } = STANCES[type];
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleType(type)}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-[var(--blur-glass)] transition-colors duration-300 ease-ui",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        on ? "border-border-hover bg-bg-navbar text-text-primary" : "border-border bg-bg-navbar text-text-muted",
+                      )}
+                    >
+                      <span aria-hidden className="size-2.5 rounded-full" style={{ background: on ? color : "transparent", border: `2px solid ${color}` }} />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {!failed && (
-            <>
-              {tab === "relations" && (
-                <div role="group" aria-label="Types de liens" className="absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5">
-                  {RELATION_TYPES.map((type) => {
-                    const on = types.has(type);
-                    const { label, color } = STANCES[type];
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => toggleType(type)}
-                        className={cn(
-                          "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-[var(--blur-glass)] transition-colors duration-300 ease-ui",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                          on ? "border-border-hover bg-bg-navbar text-text-primary" : "border-border bg-bg-navbar text-text-muted",
-                        )}
-                      >
-                        <span aria-hidden className="size-2.5 rounded-full" style={{ background: on ? color : "transparent", border: `2px solid ${color}` }} />
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="absolute top-3 right-3 flex flex-col gap-2">
-                <IconButton label="Centrer sur l'équipage" icon={<LocateFixed />} onClick={() => stageRef.current?.recenter()} />
-                <IconButton label="Tout voir" icon={<Maximize />} onClick={() => stageRef.current?.overview()} />
-              </div>
-            </>
+            <div className={cn("absolute right-3 flex flex-col gap-2", BELOW_NAVBAR, BESIDE_PANEL)}>
+              <IconButton label="Centrer sur l'équipage" icon={<LocateFixed />} onClick={() => stageRef.current?.recenter()} />
+              <IconButton label="Tout voir" icon={<Maximize />} onClick={() => stageRef.current?.overview()} />
+            </div>
           )}
 
           {!failed && blank && (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 pb-32">
+            <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 pt-[calc(var(--spacing-navbar)+4.5rem)] pb-32 lg:pr-[calc(380px+3rem)]">
               <BlankCard slug={slug} onExploreAll={exploreAll} />
             </div>
           )}
 
           {failed && (
-            <div className="absolute inset-0 grid place-items-center bg-bg-primary p-6 text-center">
+            <div className="absolute inset-0 grid place-items-center bg-bg-primary p-6 text-center lg:pr-[calc(380px+3rem)]">
               <div className="flex max-w-sm flex-col items-center gap-3">
                 <TriangleAlert aria-hidden className="size-8 text-accent" />
                 <h2 className="text-lg font-bold text-text-primary">La carte 3D n&apos;est pas disponible</h2>
@@ -363,19 +380,29 @@ export function CrewMap({ slug, mangaId, latestChapter }: CrewMapProps) {
               spoilers={spoilers}
               onMove={moveTo}
               onToggleSpoilers={toggleSpoilers}
-              className="absolute inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3"
+              className={cn("absolute inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3", BESIDE_PANEL)}
             />
           )}
         </div>
 
-        <MapPanel
-          slug={slug}
-          chapter={chapter}
-          tab={tab}
-          selection={shown}
-          onSelect={select}
-          onHighlight={(highlight) => stageRef.current?.setHighlight(highlight)}
-        />
+        {/* Panneau : flottant à droite de la carte sur ordinateur, à la suite de la carte sur téléphone. */}
+        <div className={cn("flex flex-col gap-3 p-4 sm:p-6 lg:absolute lg:right-3 lg:bottom-3 lg:w-[380px] lg:p-0", PANEL_TOP)}>
+          <p className="text-xs text-text-muted xl:hidden">{hint}</p>
+          <MapPanel
+            slug={slug}
+            chapter={chapter}
+            tab={tab}
+            selection={shown}
+            onSelect={select}
+            onHighlight={(highlight) => stageRef.current?.setHighlight(highlight)}
+          />
+          {credits && (
+            <details className="shrink-0 rounded-card border border-border-glass bg-bg-navbar px-4 py-2 text-xs text-text-muted backdrop-blur-[var(--blur-glass)]">
+              <summary className="cursor-pointer font-semibold text-text-secondary">Crédits</summary>
+              <div className="mt-2 flex flex-col gap-2 pb-1 leading-relaxed">{credits}</div>
+            </details>
+          )}
+        </div>
       </div>
     </div>
   );

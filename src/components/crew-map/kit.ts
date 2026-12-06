@@ -71,6 +71,16 @@ export const islandMaterials = {
   }),
 };
 
+// Couleurs avivées : le décor est mis en couleurs comme une planche de manga, plus saturé que ne le rend l'éclairage.
+islandMaterials.lit.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <dithering_fragment>",
+    `float cmLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+     gl_FragColor.rgb = mix(vec3(cmLuma), gl_FragColor.rgb, 1.32);
+     #include <dithering_fragment>`,
+  );
+};
+
 // Les matériaux des îles sont communs à toutes les îles : on ne les libère jamais île par île.
 for (const material of Object.values(islandMaterials)) material.userData.shared = true;
 

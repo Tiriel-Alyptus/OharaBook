@@ -1,14 +1,16 @@
 import { CHARACTERS } from "./characters";
+import { PLACE_EVENTS } from "./events";
 import { PLACES, VISITS } from "./places";
 import { RELATIONS } from "./relations";
-import type { GroupId, MapCharacter, MapPlace, MapRelation, RelationType, Stance, Timeline, Visit } from "./types";
+import type { GroupId, MapCharacter, MapPlace, MapRelation, PlaceEvent, PlaceState, RelationType, Stance, Timeline, Visit } from "./types";
 
 export * from "./types";
 export * from "./ships";
 export * from "./portraits";
-export { PLACES, RED_LINE_X, VISITS } from "./places";
+export { CALM_BELT, PLACES, RED_LINE_X, VISITS, WORLD_HALF } from "./places";
 export { CHARACTERS } from "./characters";
 export { RELATIONS } from "./relations";
+export { PLACE_EVENTS } from "./events";
 
 /** La carte raconte One Piece : c'est le seul manga qui en a une. */
 export const MAP_MANGA_ID = "one-piece";
@@ -51,7 +53,10 @@ export function bioAt(c: MapCharacter, chapter: number): string[] {
 
 const firstVisits = new Map<string, number>();
 for (const v of VISITS) if (!firstVisits.has(v.place)) firstVisits.set(v.place, v.chapter);
+// Un lieu hors de la route n'a pas d'étape : il apparaît au chapitre où le lecteur le découvre.
+for (const p of PLACES) if (p.seen !== undefined && !firstVisits.has(p.id)) firstVisits.set(p.id, p.seen);
 
+/** Chapitre où un lieu apparaît sur la carte : première escale du navire, ou découverte d'un lieu hors de la route. */
 export const firstVisit = (placeId: string): number => firstVisits.get(placeId) ?? Infinity;
 
 export const visitsAt = (chapter: number): Visit[] => VISITS.filter((v) => v.chapter <= chapter);
@@ -59,6 +64,16 @@ export const visitsAt = (chapter: number): Visit[] => VISITS.filter((v) => v.cha
 export const placesAt = (chapter: number): MapPlace[] => PLACES.filter((p) => firstVisit(p.id) <= chapter);
 
 export const chaptersAt = (placeId: string): number[] => VISITS.filter((v) => v.place === placeId).map((v) => v.chapter);
+
+/** Événements d'un lieu déjà connus du lecteur, du plus ancien au plus récent. */
+export const eventsAt = (placeId: string, chapter: number): PlaceEvent[] =>
+  PLACE_EVENTS.filter((e) => e.place === placeId && e.chapter <= chapter).sort((a, b) => a.chapter - b.chapter);
+
+/** État d'un lieu : celui de son dernier événement connu ; un lieu détruit le reste. */
+export function placeStateAt(placeId: string, chapter: number): PlaceState | undefined {
+  const events = eventsAt(placeId, chapter);
+  return events.some((e) => e.state === "destroyed") ? "destroyed" : events[events.length - 1]?.state;
+}
 
 /** Lieu où l'équipage se trouve au chapitre `chapter` (`undefined` avant le début du voyage). */
 export function currentPlace(chapter: number): MapPlace | undefined {

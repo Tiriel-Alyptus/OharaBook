@@ -13,8 +13,21 @@ export interface RelationFilters {
   types: ReadonlySet<RelationType>;
 }
 
+/** Bandes de l'écran, en pixels, que l'interface recouvre (barre du site, panneau, curseur de chapitre). */
+export interface ViewInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 /** Ce que le « plateau » (rendu, caméra, animations) met à la disposition de chaque vue. */
 export interface StageHost {
+  /**
+   * Ce que l'interface recouvre du canevas, qui remplit toute la page. La caméra vise le milieu de ce qui reste
+   * libre : une vue n'a à s'en soucier que pour cadrer ou borner ce qu'elle montre.
+   */
+  readonly insets: Readonly<ViewInsets>;
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
   readonly tweens: Tweens;

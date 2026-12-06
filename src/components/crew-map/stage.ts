@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Tweens, easeInOutCubic } from "./math";
 import { RelationView } from "./RelationView";
-import type { MapView, RelationFilters, Selection, StageHost, ViewMode } from "./types";
+import type { MapView, RelationFilters, Selection, StageHost, ViewInsets, ViewMode } from "./types";
 import { WorldView } from "./WorldView";
 
 export interface StageOptions {
@@ -23,6 +23,7 @@ export class Stage implements StageHost {
   readonly controls: OrbitControls;
   readonly tweens = new Tweens();
   readonly reducedMotion: boolean;
+  insets: ViewInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
   private readonly renderer: THREE.WebGLRenderer;
   private readonly canvas: HTMLCanvasElement;
@@ -105,6 +106,15 @@ export class Stage implements StageHost {
     }
     view.setSelection(this.selection);
     view.setHighlight(this.highlight);
+  }
+
+  /** Déclare ce que l'interface recouvre du canevas : la caméra se recentre sur ce qui reste libre. */
+  setInsets(insets: ViewInsets) {
+    const now = this.insets;
+    if (now.top === insets.top && now.right === insets.right && now.bottom === insets.bottom && now.left === insets.left) return;
+    this.insets = { ...insets };
+    this.applyInsets();
+    for (const view of Object.values(this.views)) view?.resize(this.width, this.height);
   }
 
   setChapter(chapter: number) {
@@ -207,8 +217,20 @@ export class Stage implements StageHost {
     this.height = height;
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    this.applyInsets();
     for (const view of Object.values(this.views)) view?.resize(width, height);
+  }
+
+  /**
+   * Décale l'axe de la caméra vers le milieu de la zone libre : ce qu'elle vise (un lieu, le navire, le cœur du
+   * graphe) s'y affiche, et non derrière le panneau.
+   */
+  private applyInsets() {
+    const { top, right, bottom, left } = this.insets;
+    if (top || right || bottom || left) {
+      this.camera.setViewOffset(this.width, this.height, (right - left) / 2, (bottom - top) / 2, this.width, this.height);
+    } else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
   }
 
   private tick = (now: number) => {

@@ -131,6 +131,21 @@
   pointer-events: none;
 }
 
+/* Étiquette repliée : gênée par une voisine ou coupée par le bord, elle se réduit à son point. Le survol la rouvre. */
+.cm-chip[data-compact="true"]:not([data-hover="true"], [data-active="true"]) {
+  gap: 0;
+  padding: 4px;
+  background: rgba(8, 10, 16, 0.55);
+  box-shadow: none;
+}
+.cm-chip[data-compact="true"]:not([data-hover="true"], [data-active="true"]) :is(.cm-name, .cm-count, .cm-sub) {
+  display: none;
+}
+/* Vue d'ensemble : le nom seul, sans le compteur de personnages. */
+.cm-overlay[data-far="true"] .cm-chip:not([data-hover="true"], [data-active="true"]) .cm-count {
+  display: none;
+}
+
 /* Personnage rencontré sur l'île choisie : son portrait dans un rond bordé de la couleur de sa position. */
 .cm-avatar {
   pointer-events: auto;
@@ -286,4 +301,18 @@
 .cm-range:disabled {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+/* Lieu détruit ou ravagé : sa pastille s'éteint. */
+.cm-chip[data-state="destroyed"] .cm-dot {
+  background: #8b8f99;
+  box-shadow: none;
+}
+.cm-chip[data-state="destroyed"] .cm-name {
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.55);
+}
+.cm-chip[data-state="ravaged"] .cm-dot {
+  background: #e0764a;
+  box-shadow: 0 0 8px #e0764a;
 }

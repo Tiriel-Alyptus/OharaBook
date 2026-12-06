@@ -43,11 +43,21 @@ export interface LabelSlot {
 
 const point = new THREE.Vector3();
 
+export interface DeclutterOptions {
+  /** Air gardé autour de chaque étiquette, en pixels (horizontal, vertical). */
+  pad?: readonly [number, number];
+  /**
+   * Une étiquette gênée par une voisine, ou coupée par le bord du cadre, se replie en simple point (attribut
+   * `data-compact`, géré en CSS) au lieu de disparaître.
+   */
+  compact?: boolean;
+}
+
 /**
  * Évite que les étiquettes se chevauchent à l'écran : les plus prioritaires restent,
- * les autres se fondent (attribut `data-hidden`, géré en CSS).
+ * les autres se fondent (attribut `data-hidden`, géré en CSS) ou se replient (`compact`).
  */
-export function declutter(slots: readonly LabelSlot[], camera: THREE.Camera, width: number, height: number) {
+export function declutter(slots: readonly LabelSlot[], camera: THREE.Camera, width: number, height: number, { pad = [4, 3], compact = false }: DeclutterOptions = {}) {
   const placed: Array<[number, number, number, number]> = [];
   const order = slots.filter((s) => s.wanted).sort((a, b) => b.priority - a.priority);
   for (const slot of slots) if (!slot.wanted) setHidden(slot.el, true);
@@ -57,7 +67,8 @@ export function declutter(slots: readonly LabelSlot[], camera: THREE.Camera, wid
       setHidden(slot.el, true);
       continue;
     }
-    if (!slot.w || !slot.h) {
+    // Une étiquette repliée n'a plus sa taille : on ne la mesure que dépliée.
+    if ((!slot.w || !slot.h) && slot.el.dataset.compact !== "true") {
       slot.w = slot.el.offsetWidth;
       slot.h = slot.el.offsetHeight;
     }
@@ -65,10 +76,19 @@ export function declutter(slots: readonly LabelSlot[], camera: THREE.Camera, wid
     const h = slot.h || 24;
     const cx = (point.x * 0.5 + 0.5) * width;
     const cy = (-point.y * 0.5 + 0.5) * height;
-    const box: [number, number, number, number] = [cx - w / 2 - 4, cy - h / 2 - 3, cx + w / 2 + 4, cy + h / 2 + 3];
-    const clash = placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]);
-    setHidden(slot.el, clash);
-    if (!clash) placed.push(box);
+    const box: [number, number, number, number] = [cx - w / 2 - pad[0], cy - h / 2 - pad[1], cx + w / 2 + pad[0], cy + h / 2 + pad[1]];
+    let clash = placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]);
+    if (!compact) {
+      setHidden(slot.el, clash);
+      if (!clash) placed.push(box);
+      continue;
+    }
+    clash ||= cx - w / 2 < 2 || cx + w / 2 > width - 2 || cy - h / 2 < 2 || cy + h / 2 > height - 2;
+    const value = clash ? "true" : "false";
+    if (slot.el.dataset.compact !== value) slot.el.dataset.compact = value;
+    setHidden(slot.el, false);
+    // Un point replié garde sa place : aucun nom ne vient l'écrire par-dessus.
+    placed.push(clash ? [cx - 8, cy - 8, cx + 8, cy + 8] : box);
   }
 }
 

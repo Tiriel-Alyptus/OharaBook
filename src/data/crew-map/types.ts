@@ -64,16 +64,20 @@ export type PlaceKind =
   | "worldtree"
   | "islet";
 
-export type Region = "east-blue" | "paradise" | "new-world";
+export type Region = "east-blue" | "paradise" | "calm-belt" | "new-world" | "south-blue" | "west-blue";
 
 export interface MapPlace {
   id: string;
   name: string;
   kind: PlaceKind;
-  /** Position schématique sur la carte (x vers l'est, z vers le sud). */
+  /** Position sur la carte, d'après la géographie du monde (x vers l'est, z vers le sud). */
   x: number;
   z: number;
   region: Region;
+  /** Lieu hors de la route du navire : chapitre où le lecteur le découvre (absent pour une étape du voyage). */
+  seen?: number;
+  /** Lieu qui n'est pas à flot : perché sur la Red Line (`ridge`), ou au fond de la mer, sous la surface (`deep`). */
+  level?: "ridge" | "deep";
   /** Description sans spoiler, valable dès la première visite. */
   about: string;
 }
@@ -105,4 +109,23 @@ export interface MapRelation {
   b: string;
   /** Évolution du lien ; `null` = plus de lien. */
   steps: Timeline<RelationType | null>;
+}
+
+/** État d'un lieu après un événement : rasé, ravagé (il s'en relèvera), ou simplement transformé. */
+export type PlaceState = "destroyed" | "ravaged" | "changed";
+
+export const PLACE_STATES: Record<PlaceState, string> = {
+  destroyed: "Lieu détruit",
+  ravaged: "Lieu ravagé",
+  changed: "Lieu transformé",
+};
+
+/** Un événement qui change un lieu, connu du lecteur à partir de `chapter`. */
+export interface PlaceEvent {
+  place: string;
+  chapter: number;
+  state: PlaceState;
+  title: string;
+  /** Ce qui s'est passé, sans rien dévoiler au-delà de `chapter`. */
+  about: string;
 }

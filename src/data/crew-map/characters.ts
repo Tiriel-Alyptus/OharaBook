@@ -87,21 +87,22 @@ const RAW: readonly Raw[] = [
   { id: "enel", name: "Eneru", role: "Dieu de Skypiea", bio: "Prêtre-dieu qui règne sur Skypiea grâce au pouvoir de la foudre.", group: "civil", first: 254, place: "skypiea", w: 2 },
 
   // --- Water Seven et Enies Lobby ---
-  { id: "aokiji", name: "Aokiji", role: "Amiral de la Marine", bio: "Amiral de la Marine au pouvoir glacial, croisé par hasard.", group: "marine", first: 303, place: "longring", w: 2 },
+  { id: "aokiji", name: "Aokiji", role: [[303, "Amiral de la Marine"], [650, "Ancien amiral"]], bio: [[303, "Amiral de la Marine au pouvoir glacial, croisé par hasard."], [650, "A quitté la Marine après un duel perdu pour le poste d'amiral en chef."]], group: "marine", to: [[650, "civil"], [925, "pirate"]], first: 303, place: "longring", w: 2 },
   { id: "iceburg", name: "Iceburg", role: "Maire de Water Seven", bio: "Maire de la ville et président de la Galley-La Company.", group: "civil", first: 323, place: "water7", w: 1 },
-  { id: "lucci", name: "Rob Lucci", role: [[323, "Charpentier de la Galley-La"], [355, "Agent du CP9"]], bio: [[323, "Charpentier discret, toujours accompagné de son pigeon."], [355, "Agent du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[355, "government"]], first: 323, place: "water7", w: 2 },
-  { id: "kaku", name: "Kaku", role: [[323, "Charpentier de la Galley-La"], [355, "Agent du CP9"]], bio: [[323, "Charpentier au long nez, respecté pour son habileté."], [355, "Agent du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[355, "government"]], first: 323, place: "water7", w: 1 },
-  { id: "kalifa", name: "Kalifa", role: [[323, "Secrétaire du maire"], [355, "Agente du CP9"]], bio: [[323, "Secrétaire élégante du maire."], [355, "Agente du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[355, "government"]], first: 323, place: "water7", w: 1 },
-  { id: "blueno", name: "Blueno", role: [[325, "Barman"], [355, "Agent du CP9"]], bio: [[325, "Barman discret d'un bar de la ville."], [355, "Agent du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[355, "government"]], first: 325, place: "water7", w: 1 },
+  { id: "lucci", name: "Rob Lucci", role: [[323, "Charpentier de la Galley-La"], [346, "Agent du CP9"]], bio: [[323, "Charpentier discret, toujours accompagné de son pigeon."], [346, "Agent du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[346, "government"]], first: 323, place: "water7", w: 2 },
+  { id: "kaku", name: "Kaku", role: [[323, "Charpentier de la Galley-La"], [346, "Agent du CP9"]], bio: [[323, "Charpentier au long nez, respecté pour son habileté."], [346, "Agent du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[346, "government"]], first: 323, place: "water7", w: 1 },
+  { id: "kalifa", name: "Kalifa", role: [[323, "Secrétaire du maire"], [346, "Agente du CP9"]], bio: [[323, "Secrétaire élégante du maire."], [346, "Agente du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[346, "government"]], first: 323, place: "water7", w: 1 },
+  { id: "blueno", name: "Blueno", role: [[325, "Barman"], [346, "Agent du CP9"]], bio: [[325, "Barman discret d'un bar de la ville."], [346, "Agent du CP9, le bras armé secret du Gouvernement mondial."]], group: "civil", to: [[346, "government"]], first: 325, place: "water7", w: 1 },
   { id: "spandam", name: "Spandam", role: "Chef du CP9", bio: "Chef du CP9, arrogant et cruel.", group: "government", first: 355, place: "water7", w: 1 },
-  { id: "akainu", name: "Akainu", role: "Amiral de la Marine", bio: "Amiral de la Marine à la justice absolue.", group: "marine", first: 397, place: "marineford", w: 2 },
+  { id: "saul", name: "Jaguar D. Saul", role: [[392, "Vice-amiral de la Marine"], [397, "Géant déserteur"]], bio: [[392, "Géant échoué sur Ohara, qui se lie d'amitié avec la petite Robin."], [1066, "A survécu à Ohara : il vit à Elbaf, où il veille sur les livres sauvés du feu."]], group: "marine", to: [[397, "civil"]], first: 392, place: "ohara", w: 1 },
+  { id: "akainu", name: "Akainu", role: [[397, "Amiral de la Marine"], [650, "Amiral en chef de la Marine"]], bio: "Amiral de la Marine à la justice absolue.", group: "marine", first: 397, place: "marineford", w: 2 },
   { id: "garp", name: "Monkey D. Garp", role: "Vice-amiral de la Marine", bio: "Héros de la Marine, aussi espiègle que redoutable, et grand-père de Luffy.", group: "marine", first: 431, place: "water7", w: 2 },
 
   // --- Thriller Bark ---
   { id: "perona", name: "Perona", role: "Princesse fantôme", bio: "Jeune femme à l'ombrelle qui contrôle des fantômes.", group: "pirate", first: 442, place: "thriller", w: 1 },
   { id: "absalom", name: "Absalom", role: "Pirate invisible", bio: "Pirate invisible, amateur de mariages grotesques.", group: "pirate", first: 444, place: "thriller", w: 1 },
   { id: "moria", name: "Gecko Moria", role: "Grand Corsaire", bio: "Maître de Thriller Bark, qui vole l'ombre de ses victimes.", group: "pirate", first: 449, place: "thriller", w: 2 },
-  { id: "kuma", name: "Bartholomew Kuma", role: "Grand Corsaire", bio: "Grand Corsaire silencieux, un livre toujours en main.", group: "pirate", first: 472, place: "thriller", w: 2 },
+  { id: "kuma", name: "Bartholomew Kuma", role: "Grand Corsaire", bio: [[472, "Grand Corsaire silencieux, un livre toujours en main."], [603, "A veillé deux ans sur le navire de l'équipage, fidèle à une promesse."]], group: "pirate", to: [[603, "revolution"]], first: 472, place: "thriller", w: 2 },
 
   // --- Sabaody, Amazon Lily, Impel Down ---
   { id: "camie", name: "Camie", role: "Sirène", bio: "Sirène joyeuse qui guide l'équipage vers l'archipel.", group: "civil", first: 490, place: "sabaody", w: 1 },
@@ -116,6 +117,7 @@ const RAW: readonly Raw[] = [
   { id: "bege", name: "Capone Bege", role: "Capitaine pirate", bio: "Capitaine pirate à la prime colossale, entouré d'une bande de truands.", group: "pirate", first: 498, place: "sabaody", w: 1 },
   { id: "charlos", name: "Saint Charlos", role: "Dragon céleste", bio: "Noble tyrannique que la Marine protège à tout prix.", group: "government", first: 499, place: "sabaody", w: 1 },
   { id: "kizaru", name: "Kizaru", role: "Amiral de la Marine", bio: "Amiral au pouvoir de la lumière, d'une lenteur trompeuse.", group: "marine", first: 504, place: "sabaody", w: 2 },
+  { id: "sentomaru", name: "Sentomaru", role: "Garde du corps de Vegapunk", bio: [[512, "Colosse à la hache, qui commande les Pacifista aux côtés de Kizaru."], [1065, "Chargé de la sécurité d'Egghead."]], group: "marine", first: 512, place: "sabaody", w: 1 },
   { id: "hancock", name: "Boa Hancock", role: "Grand Corsaire", bio: "Impératrice de l'île des femmes, d'une beauté qui pétrifie.", group: "pirate", first: 516, place: "amazonlily", w: 2 },
   { id: "hannyabal", name: "Hannyabal", role: "Directeur adjoint", bio: "Directeur adjoint d'Impel Down, ambitieux et cruel.", group: "government", first: 525, place: "impeldown", w: 1 },
   { id: "magellan", name: "Magellan", role: "Directeur d'Impel Down", bio: "Directeur d'Impel Down, au pouvoir du poison.", group: "government", first: 528, place: "impeldown", w: 1 },
@@ -124,7 +126,7 @@ const RAW: readonly Raw[] = [
   // --- Marineford ---
   { id: "whitebeard", name: "Barbe Blanche", role: "Empereur", bio: "Capitaine de l'équipage le plus puissant des mers.", group: "pirate", first: 234, place: "marineford", w: 2 },
   { id: "marco", name: "Marco", role: "Commandant de Barbe Blanche", bio: "Premier commandant de l'équipage de Barbe Blanche.", group: "pirate", first: 234, place: "marineford", w: 1 },
-  { id: "sengoku", name: "Sengoku", role: "Amiral en chef de la Marine", bio: "Chef suprême de la Marine, calme et redoutable.", group: "marine", first: 234, place: "marineford", w: 2 },
+  { id: "sengoku", name: "Sengoku", role: [[234, "Amiral en chef de la Marine"], [650, "Inspecteur général de la Marine"]], bio: "Chef suprême de la Marine, calme et redoutable.", group: "marine", first: 234, place: "marineford", w: 2 },
   { id: "sabo", name: "Sabo", role: [[583, "Frère juré de Luffy"], [737, "Chef d'état-major"]], bio: [[583, "Frère juré de Luffy et d'Ace, que Luffy croit mort depuis l'enfance."], [737, "Chef d'état-major de l'Armée révolutionnaire, bien vivant."]], group: "civil", to: [[737, "revolution"]], first: 583, w: 2 },
 
   // --- Île des Hommes-Poissons ---
@@ -145,6 +147,7 @@ const RAW: readonly Raw[] = [
   { id: "rebecca", name: "Rebecca", role: "Gladiatrice", bio: "Jeune gladiatrice du Colisée.", group: "civil", first: 704, place: "dressrosa", w: 1 },
   { id: "cavendish", name: "Cavendish", role: "Capitaine pirate", bio: "Capitaine pirate narcissique, escrimeur redoutable.", group: "pirate", first: 704, place: "dressrosa", w: 1 },
   { id: "bartolomeo", name: "Bartolomeo", role: "Capitaine pirate", bio: "Capitaine pirate au rire fou, fan inconditionnel de Luffy.", group: "pirate", first: 705, place: "dressrosa", w: 1 },
+  { id: "hajrudin", name: "Hajrudin", role: [[706, "Mercenaire géant"], [800, "Capitaine des Nouveaux Guerriers Géants"]], bio: [[706, "Géant d'Elbaf, mercenaire, venu se battre au Colisée."], [800, "Capitaine des Nouveaux Guerriers Géants, qui s'est rangé sous la bannière de Luffy."]], group: "pirate", first: 706, place: "dressrosa", w: 1 },
 
   // --- Zou et Whole Cake Island ---
   { id: "jack", name: "Jack", role: "Équipage de Kaido", bio: "L'un des trois fléaux de Kaido, qui s'attaque aux Minks.", group: "pirate", first: 801, place: "zou", w: 1 },
@@ -157,6 +160,7 @@ const RAW: readonly Raw[] = [
   { id: "reiju", name: "Vinsmoke Reiju", role: "Princesse du Germa 66", bio: "Fille aînée de Judge et sœur de Sanji.", group: "pirate", first: 826, place: "wholecake", w: 1 },
   { id: "judge", name: "Vinsmoke Judge", role: "Roi du Germa 66", bio: "Roi du Germa 66 et père de Sanji.", group: "pirate", first: 832, place: "wholecake", w: 1 },
   { id: "katakuri", name: "Charlotte Katakuri", role: "Commandant de Big Mom", bio: "Fils de Big Mom, le plus redoutable de ses commandants, au pouvoir du mochi.", group: "pirate", first: 860, place: "wholecake", w: 2 },
+  { id: "stussy", name: "Stussy", role: [[861, "Reine du quartier des plaisirs"], [1068, "Agente du CP0"]], bio: [[861, "Figure de la pègre, invitée au goûter de Big Mom."], [1068, "Agente du CP0, envoyée sur Egghead avec Lucci et Kaku."], [1072, "Se retourne contre le CP0 pour protéger Vegapunk."]], group: "civil", to: [[1068, "government"]], first: 861, place: "wholecake", w: 1 },
 
   // --- Wano et Egghead ---
   { id: "kaido", name: "Kaido", role: "Empereur", bio: "Empereur considéré comme la créature la plus forte du monde.", group: "pirate", first: 795, place: "wano", w: 2 },
@@ -166,6 +170,37 @@ const RAW: readonly Raw[] = [
   { id: "orochi", name: "Kurozumi Orochi", role: "Shogun de Wano", bio: "Shogun cruel qui règne sur le pays de Wano.", group: "civil", first: 927, place: "wano", w: 2 },
   { id: "yamato", name: "Yamato", role: "Enfant de Kaido", bio: "Enfant de Kaido, qui rêve de liberté.", group: "pirate", first: 971, place: "wano", w: 2 },
   { id: "vegapunk", name: "Vegapunk", role: "Savant du Gouvernement mondial", bio: "Plus grand scientifique du monde, dont les inventions ont fait avancer l'humanité.", group: "government", first: 1061, place: "egghead", w: 2 },
+  { id: "lilith", name: "Vegapunk Lilith", role: "Satellite de Vegapunk", bio: [[1061, "Savante aux commandes d'un robot géant, qui se présente comme Vegapunk."], [1065, "L'un des six satellites entre lesquels Vegapunk a réparti son esprit : « le Mal »."]], group: "government", first: 1061, place: "egghead", w: 1 },
+  { id: "atlas", name: "Vegapunk Atlas", role: "Satellite de Vegapunk", bio: "Satellite de Vegapunk, « la Violence » : une force colossale et un appétit à sa mesure.", group: "government", first: 1063, place: "egghead", w: 1 },
+  { id: "shaka", name: "Vegapunk Shaka", role: "Satellite de Vegapunk", bio: "Satellite de Vegapunk, « le Bien » : le plus posé des six, qui veille sur le laboratoire.", group: "government", first: 1065, place: "egghead", w: 1 },
+  { id: "edison", name: "Vegapunk Edison", role: "Satellite de Vegapunk", bio: "Satellite de Vegapunk, « la Pensée » : un inventeur dont les idées fusent sans arrêt.", group: "government", first: 1065, place: "egghead", w: 1 },
+  { id: "pythagoras", name: "Vegapunk Pythagoras", role: "Satellite de Vegapunk", bio: "Satellite de Vegapunk, « la Sagesse » : il garde les données du laboratoire.", group: "government", first: 1065, place: "egghead", w: 1 },
+  { id: "york", name: "Vegapunk York", role: "Satellite de Vegapunk", bio: [[1065, "Satellite de Vegapunk, « le Désir » : elle mange et dort pour tous les autres."], [1078, "A trahi les siens pour rester la seule Vegapunk."]], group: "government", first: 1065, place: "egghead", w: 1 },
+  { id: "emet", name: [[1067, "Robot géant antique"], [1112, "Emet"]], role: "Robot géant antique", bio: [[1067, "Robot géant vieux de plusieurs siècles, à l'arrêt, que Vegapunk étudie sans avoir pu le réveiller."], [1112, "S'est réveillé au son des tambours pour protéger Luffy."]], group: "civil", first: 1067, place: "egghead", w: 1 },
+  { id: "sbear", name: "S-Bear", role: "Séraphin", bio: "Arme humaine du Gouvernement mondial, aux traits d'un ancien Grand Corsaire redevenu enfant.", group: "government", first: 1070, place: "egghead", w: 1 },
+  { id: "sshark", name: "S-Shark", role: "Séraphin", bio: "Arme humaine du Gouvernement mondial, aux traits d'un ancien Grand Corsaire redevenu enfant.", group: "government", first: 1070, place: "egghead", w: 1 },
+  { id: "saturn", name: "Saint Jaygarcia Saturn", role: "L'un des cinq Doyens", bio: [[1073, "L'un des cinq Doyens à la tête du Gouvernement mondial, qui fait route vers Egghead en personne."], [1094, "Débarque sur Egghead sous une forme monstrueuse."]], group: "government", first: 1073, place: "egghead", w: 2 },
+  { id: "mars", name: "Saint Marcus Mars", role: "L'un des cinq Doyens", bio: "L'un des cinq Doyens à la tête du Gouvernement mondial, appelé en renfort sur Egghead.", group: "government", first: 1110, place: "egghead", w: 1 },
+  { id: "warcury", name: "Saint Topman Warcury", role: "L'un des cinq Doyens", bio: "L'un des cinq Doyens à la tête du Gouvernement mondial, appelé en renfort sur Egghead.", group: "government", first: 1110, place: "egghead", w: 1 },
+  { id: "nusjuro", name: "Saint Ethanbaron V. Nusjuro", role: "L'un des cinq Doyens", bio: "L'un des cinq Doyens à la tête du Gouvernement mondial, appelé en renfort sur Egghead.", group: "government", first: 1110, place: "egghead", w: 1 },
+  { id: "jupeter", name: "Saint Shepherd Ju Peter", role: "L'un des cinq Doyens", bio: "L'un des cinq Doyens à la tête du Gouvernement mondial, appelé en renfort sur Egghead.", group: "government", first: 1110, place: "egghead", w: 1 },
+
+  // --- Elbaf ---
+  { id: "road", name: "Road", role: "Navigateur des Nouveaux Guerriers Géants", bio: "Géant de l'équipage de Hajrudin, bricoleur passionné.", group: "pirate", first: 1128, place: "elbaf", w: 1 },
+  { id: "gerd", name: "Gerd", role: "Médecin des Nouveaux Guerriers Géants", bio: "Géante médecin de l'équipage de Hajrudin.", group: "pirate", first: 1128, place: "elbaf", w: 1 },
+  { id: "goldberg", name: "Goldberg", role: "Cuisinier des Nouveaux Guerriers Géants", bio: "Géant cuisinier de l'équipage de Hajrudin.", group: "pirate", first: 1128, place: "elbaf", w: 1 },
+  { id: "stansen", name: "Stansen", role: "Charpentier des Nouveaux Guerriers Géants", bio: "Géant charpentier de l'équipage de Hajrudin.", group: "pirate", first: 1128, place: "elbaf", w: 1 },
+  { id: "loki", name: "Loki", role: "Prince d'Elbaf", bio: "Prince maudit d'Elbaf, enchaîné depuis des années pour le meurtre de son père, le roi.", group: "civil", first: 1131, place: "elbaf", w: 2 },
+  { id: "jarul", name: "Jarul", role: "Doyen des géants", bio: "Le plus vieux guerrier d'Elbaf, une épée plantée dans le crâne.", group: "civil", first: 1134, place: "elbaf", w: 1 },
+  { id: "ange", name: "Ange", role: "Institutrice", bio: "Géante qui fait la classe aux enfants d'Elbaf.", group: "civil", first: 1134, place: "elbaf", w: 1 },
+  { id: "colon", name: "Colon", role: "Écolier d'Elbaf", bio: "Jeune géant turbulent, qui rêve de devenir un guerrier.", group: "civil", first: 1134, place: "elbaf", w: 1 },
+  { id: "ripley", name: "Ripley", role: "Géante d'Elbaf", bio: "Géante au caractère bien trempé, mère de Colon.", group: "civil", first: 1135, place: "elbaf", w: 1 },
+  { id: "shamrock", name: "Figarland Shamrock", role: "Commandant des Chevaliers divins", bio: "Chef des Chevaliers divins de Marie-Joie, venu à Elbaf. Il ressemble trait pour trait à Shanks.", group: "government", first: 1138, place: "elbaf", w: 2 },
+  { id: "gunko", name: "Gunko", role: "Chevalier divin", bio: "Membre des Chevaliers divins, qui accompagne Shamrock à Elbaf.", group: "government", first: 1138, place: "elbaf", w: 1 },
+  { id: "gaban", name: "Scopper Gaban", role: "Ancien de l'équipage de Roger", bio: "Ancien bras gauche du Roi des pirates, retiré à Elbaf.", group: "pirate", first: 1140, place: "elbaf", w: 2 },
+  { id: "sommers", name: "Saint Shepherd Sommers", role: "Chevalier divin", bio: "Chevalier divin envoyé à Elbaf, qui se délecte de la souffrance des autres.", group: "government", first: 1143, place: "elbaf", w: 1 },
+  { id: "killingham", name: "Saint Rimoshifu Killingham", role: "Chevalier divin", bio: "Chevalier divin envoyé à Elbaf, qui donne corps aux rêves.", group: "government", first: 1143, place: "elbaf", w: 1 },
+  { id: "harald", name: "Harald", role: "Ancien roi d'Elbaf", bio: "Roi d'Elbaf et père de Loki, évoqué à travers les souvenirs des géants.", group: "civil", first: 1147, place: "elbaf", w: 1 },
 ];
 
 export const CHARACTERS: readonly MapCharacter[] = RAW.map((r) => ({

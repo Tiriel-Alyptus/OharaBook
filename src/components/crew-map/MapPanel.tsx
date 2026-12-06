@@ -4,27 +4,30 @@ import { ArrowLeft, BookOpen, MapPin, Network, Search, Ship as ShipIcon } from "
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Pill } from "@/components/ui";
 import {
-  CHARACTER_BY_ID,
-  GROUPS,
-  PLACE_BY_ID,
-  STANCES,
+  type ActiveRelation,
   bioAt,
   chaptersAt,
+  CHARACTER_BY_ID,
   charactersAt,
   currentPlace,
+  eventsAt,
+  firstVisit,
   groupAt,
+  GROUPS,
+  type MapCharacter,
   nameAt,
+  PLACE_BY_ID,
+  PLACE_STATES,
   placesAt,
+  placeStateAt,
+  type Region,
   relationsAt,
   relationsOf,
   roleAt,
   shipNameAt,
-  stancesAt,
-  firstVisit,
-  type ActiveRelation,
-  type MapCharacter,
-  type Region,
   type Stance,
+  STANCES,
+  stancesAt,
 } from "@/data/crew-map";
 import { cn } from "@/lib/cn";
 import { chapterHref } from "@/lib/routes";
@@ -34,6 +37,9 @@ import type { Selection, ViewMode } from "./types";
 const REGIONS: Record<Region, string> = {
   "east-blue": "East Blue",
   paradise: "Paradis",
+  "calm-belt": "Calm Belt",
+  "south-blue": "South Blue",
+  "west-blue": "West Blue",
   "new-world": "Nouveau Monde",
 };
 
@@ -161,27 +167,52 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
   const placeDetail = (id: string) => {
     const place = PLACE_BY_ID.get(id);
     if (!place || firstVisit(id) > chapter) return null;
-    const visits = chaptersAt(id).filter((n) => n <= chapter);
+    // Un lieu hors de la route n'a pas d'escale : on renvoie au chapitre où il est découvert.
+    const offRoute = place.seen !== undefined;
+    const visits = offRoute ? [place.seen!] : chaptersAt(id).filter((n) => n <= chapter);
     const met = sorted.filter((c) => c.place === id);
+    const events = eventsAt(id, chapter);
+    const state = placeStateAt(id, chapter);
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Pill icon={<MapPin />}>{REGIONS[place.region]}</Pill>
             {here?.id === id && <Pill variant="accent">Position actuelle</Pill>}
+            {offRoute && <Pill>Hors de la route de l&apos;équipage</Pill>}
+            {state && <Pill variant={state === "destroyed" ? "accent" : undefined}>{PLACE_STATES[state]}</Pill>}
           </div>
           <h3 className="text-2xl font-black leading-tight tracking-hero text-text-primary">{place.name}</h3>
           <p className="leading-relaxed text-text-description">{place.about}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="label-tech text-text-muted">{visits.length > 1 ? "Visites" : "Visite"}</span>
+          <span className="label-tech text-text-muted">{offRoute ? "Découverte" : visits.length > 1 ? "Visites" : "Visite"}</span>
           {visits.map((n) => (
             <Button key={n} href={chapterHref(slug, n)} prefetch={false} variant="dark" size="sm">
               Ch. {n}
             </Button>
           ))}
         </div>
+
+        {events.length > 0 && (
+          <section aria-label="Au fil de l'histoire" className="flex flex-col gap-2">
+            <h4 className="label-tech text-text-muted">Au fil de l&apos;histoire</h4>
+            <ul className="flex flex-col gap-3">
+              {events.map((event) => (
+                <li key={event.chapter} className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button href={chapterHref(slug, event.chapter)} prefetch={false} variant="dark" size="sm">
+                      Ch. {event.chapter}
+                    </Button>
+                    <span className="font-bold text-text-primary">{event.title}</span>
+                  </div>
+                  <p className="leading-relaxed text-text-description">{event.about}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {met.length > 0 && (
           <section aria-label="Personnages rencontrés ici" className="flex flex-col gap-2">
@@ -288,12 +319,12 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
     <aside
       ref={scroller}
       aria-label="Détails de la carte"
-      className="flex min-h-0 flex-col gap-5 rounded-block border border-border bg-bg-secondary p-5 lg:max-h-[min(78vh,820px)] lg:overflow-y-auto"
+      className="flex min-h-0 flex-col gap-5 rounded-block border border-border bg-bg-secondary p-5 lg:flex-1 lg:overflow-y-auto lg:border-border-glass lg:bg-[rgb(10_10_10/0.88)] lg:backdrop-blur-[var(--blur-glass)]"
     >
       <div className="flex flex-col gap-3">
         <h2 className="label-tech text-text-muted">{chapter > 0 ? `Au chapitre ${chapter}` : "Aucune lecture"}</h2>
         <div className="grid grid-cols-3 gap-2">
-          <Stat value={places.length} label="Lieux visités" />
+          <Stat value={places.length} label="Lieux découverts" />
           <Stat value={characters.length} label="Personnages" />
           <Stat value={relations.length} label="Liens connus" />
         </div>
@@ -329,8 +360,8 @@ export function MapPanel({ slug, chapter, tab, selection, onSelect, onHighlight 
           {detail}
         </div>
       ) : tab === "world" ? (
-        <section aria-label="Lieux visités" className="flex flex-col gap-2 border-t border-border pt-5">
-          <h3 className="label-tech text-text-muted">Lieux visités</h3>
+        <section aria-label="Lieux découverts" className="flex flex-col gap-2 border-t border-border pt-5">
+          <h3 className="label-tech text-text-muted">Lieux découverts</h3>
           {places.length === 0 ? (
             <p className="text-sm text-text-muted">Aucun lieu pour l&apos;instant : le voyage commence au chapitre 1.</p>
           ) : (
