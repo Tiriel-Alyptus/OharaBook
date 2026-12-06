@@ -99,6 +99,51 @@ export function Reader({ manga, chapter, chapters, pages, comments, initialPage 
     if (page === last) markChapterRead(manga.id, chapter.number);
   }, [page, last, total, manga.id, chapter.id, chapter.number]);
 
+  /*
+   * Préchargement : toutes les pages du chapitre sont récupérées en arrière-plan (3 à la fois),
+   * en partant de la page courante vers la fin, puis vers le début. Les pages arrivent ainsi
+   * dans le cache du navigateur avant qu'on les tourne. Désactivé si l'économiseur de données est actif.
+   */
+  const preloadState = useRef<{ chapterId: string; requested: Set<number>; inflight: number; images: HTMLImageElement[] }>(null);
+  useEffect(() => {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    if (!preloadState.current || preloadState.current.chapterId !== chapter.id) {
+      preloadState.current = { chapterId: chapter.id, requested: new Set(), inflight: 0, images: [] };
+    }
+    const state = preloadState.current;
+    const MAX_PARALLEL = 3;
+
+    const nextIndex = () => {
+      for (let i = page; i < total; i++) if (!state.requested.has(i)) return i;
+      for (let i = page - 1; i >= 0; i--) if (!state.requested.has(i)) return i;
+      return -1;
+    };
+    const pump = () => {
+      while (state.inflight < MAX_PARALLEL) {
+        const i = nextIndex();
+        if (i < 0) return;
+        state.requested.add(i);
+        state.inflight++;
+        const img = new Image();
+        img.decoding = "async";
+        const done = () => {
+          state.inflight--;
+          pump();
+        };
+        img.onload = done;
+        img.onerror = done;
+        img.src = pages[i].url;
+        state.images.push(img); // garde une référence tant que le chapitre est ouvert
+      }
+    };
+    pump();
+  }, [page, total, pages, chapter.id]);
+
+  /* Fin de chapitre proche : prépare aussi la navigation vers le suivant. */
+  useEffect(() => {
+    if (nextChapter && page >= last - 2) router.prefetch(chapterHref(manga.slug, nextChapter.number));
+  }, [page, last, nextChapter, router, manga.slug]);
+
   const previous = useCallback(() => {
     if (!vertical && page > 0) {
       setPage(page - 1);
