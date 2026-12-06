@@ -2,9 +2,7 @@
 
 import { BookOpen, ChevronDown, ChevronRight, Download, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { ArcBackground } from "@/components/arc/ArcBackground";
-import { themeOfArc } from "@/components/arc/themes";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Button, IconButton, Pill, SearchField } from "@/components/ui";
 import { ARCS, arcOfChapter, type Arc } from "@/data/arcs";
 import { cn } from "@/lib/cn";
@@ -25,10 +23,7 @@ type ArcChapterListProps = {
 
 type Group = { arc: Arc; rows: ChapterRow[] };
 
-/**
- * Chapitres regroupés par arc, du plus récent au plus ancien.
- * Le fond Three.js de la page suit l'arc qui passe au milieu de l'écran.
- */
+/** Chapitres regroupés par arc, du plus récent au plus ancien ; seul l'arc en cours est déplié. */
 export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
   const groups = useMemo<Group[]>(() => {
     const byArc = new Map<string, ChapterRow[]>();
@@ -41,13 +36,10 @@ export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
       .reverse();
   }, [chapters]);
 
-  const latestArcId = groups[0]?.arc.id ?? ARCS[ARCS.length - 1].id;
-  const [open, setOpen] = useState<Set<string>>(() => new Set([latestArcId]));
-  const [activeArc, setActiveArc] = useState(latestArcId);
+  const [open, setOpen] = useState<Set<string>>(() => new Set(groups[0] ? [groups[0].arc.id] : []));
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const listRef = useRef<HTMLDivElement>(null);
 
   const q = deferredQuery.trim().toLowerCase();
   const shownGroups = useMemo(
@@ -63,30 +55,12 @@ export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
     [groups, q],
   );
 
-  // L'arc « actif » est celui qui traverse une bande fine au milieu de l'écran.
-  useEffect(() => {
-    const root = listRef.current;
-    if (!root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveArc((entry.target as HTMLElement).dataset.arc ?? latestArcId);
-        }
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    root.querySelectorAll("[data-arc]").forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [shownGroups, open, latestArcId]);
-
-  const toggle = (id: string) => {
-    setActiveArc(id);
+  const toggle = (id: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  };
 
   const closeSearch = () => {
     setSearching(false);
@@ -95,8 +69,6 @@ export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
 
   return (
     <section id="chapitres" aria-labelledby="chapters-title" className="flex flex-col gap-5">
-      <ArcBackground arcId={activeArc} />
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="chapters-title" className="flex items-center gap-3 text-2xl font-bold text-text-primary">
           <BookOpen aria-hidden className="size-6 text-accent" />
@@ -126,40 +98,29 @@ export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
         )}
       </div>
 
-      <div ref={listRef} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {shownGroups.length > 0 ? (
           shownGroups.map(({ arc, rows }) => {
+            // Pendant une recherche, tous les arcs contenant un résultat sont dépliés.
             const expanded = q ? true : open.has(arc.id);
-            const theme = themeOfArc(arc.id);
             const first = rows[rows.length - 1].number;
             const last = rows[0].number;
             return (
-              <article
-                key={arc.id}
-                data-arc={arc.id}
-                className={cn(
-                  "overflow-hidden rounded-card border bg-black/60 backdrop-blur-lg transition-colors duration-300 ease-ui",
-                  activeArc === arc.id ? "border-border-hover" : "border-border",
-                )}
-              >
+              <article key={arc.id} id={`arc-${arc.id}`} className="overflow-hidden rounded-card border border-border bg-bg-secondary">
                 <h3>
                   <button
                     type="button"
                     aria-expanded={expanded}
-                    aria-controls={`arc-${arc.id}`}
+                    aria-controls={`arc-${arc.id}-list`}
                     onClick={() => !q && toggle(arc.id)}
-                    className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors duration-300 ease-ui hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-accent"
+                    className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors duration-300 ease-ui hover:bg-bg-elevated focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    <span
-                      aria-hidden
-                      className="h-10 w-1.5 shrink-0 rounded-full"
-                      style={{ background: `linear-gradient(to bottom, ${theme.sky[1]}, ${theme.glow})` }}
-                    />
+                    <span aria-hidden className="h-10 w-1 shrink-0 rounded-full bg-accent" />
                     <span className="min-w-0 flex-1">
-                      <span className="label-tech block truncate text-text-secondary">{arc.saga}</span>
+                      <span className="label-tech block truncate text-text-muted">{arc.saga}</span>
                       <span className="block truncate text-lg font-bold text-text-primary">{arc.name}</span>
                     </span>
-                    <span className="hidden text-sm whitespace-nowrap text-text-secondary tabular-nums sm:block">
+                    <span className="hidden text-sm whitespace-nowrap text-text-muted tabular-nums sm:block">
                       Ch. {first}–{last}
                     </span>
                     <Pill variant="count" className="py-0.5 text-xs">
@@ -167,17 +128,17 @@ export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
                     </Pill>
                     <ChevronDown
                       aria-hidden
-                      className={cn("size-5 shrink-0 text-text-secondary transition-transform duration-300", expanded && "rotate-180")}
+                      className={cn("size-5 shrink-0 text-text-muted transition-transform duration-300", expanded && "rotate-180")}
                     />
                   </button>
                 </h3>
 
                 {expanded && (
-                  <ol id={`arc-${arc.id}`} className="flex flex-col gap-2 border-t border-border p-3">
+                  <ol id={`arc-${arc.id}-list`} className="flex flex-col gap-2 border-t border-border p-3">
                     {rows.map((c) => (
                       <li
                         key={c.number}
-                        className="group flex items-center gap-2 rounded-card border border-border bg-black/25 pr-2 transition-colors duration-300 ease-ui hover:border-border-hover hover:bg-black/50"
+                        className="group flex items-center gap-2 rounded-card border border-border bg-bg-primary pr-2 transition-colors duration-300 ease-ui hover:border-border-hover hover:bg-bg-elevated"
                       >
                         <Link
                           href={`/manga/${slug}/${c.number}`}
@@ -187,7 +148,7 @@ export function ArcChapterList({ slug, chapters }: ArcChapterListProps) {
                             Chapitre {c.number}
                           </span>
                           <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{c.title}</span>
-                          <time dateTime={c.dateTime} className="hidden shrink-0 text-sm text-text-secondary sm:block">
+                          <time dateTime={c.dateTime} className="hidden shrink-0 text-sm text-text-muted sm:block">
                             {c.date}
                           </time>
                         </Link>
