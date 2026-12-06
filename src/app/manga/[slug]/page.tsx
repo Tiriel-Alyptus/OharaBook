@@ -4,6 +4,7 @@ import { ArcChapterList, type ChapterRow } from "@/components/manga/ArcChapterLi
 import { MangaHeader } from "@/components/manga/MangaHeader";
 import { getChapters, getMangaBySlug, getMangas } from "@/lib/data";
 import { shortDate } from "@/lib/format";
+import { REMOTE_MANGA_IDS, imagesBaseUrl } from "@/lib/remote";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -38,7 +39,12 @@ export default async function MangaPage({ params }: Props) {
         firstChapter={chapters.at(-1)?.number}
         lastChapter={chapters.at(0)?.number}
       />
-      <ArcChapterList slug={manga.slug} chapters={rows} />
+      <ArcChapterList
+        mangaId={manga.id}
+        slug={manga.slug}
+        chapters={rows}
+        artBase={REMOTE_MANGA_IDS.has(manga.id) ? `${imagesBaseUrl()}/covers/arcs` : undefined}
+      />
     </main>
   );
 }

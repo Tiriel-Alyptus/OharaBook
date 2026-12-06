@@ -42,6 +42,13 @@ node backend/build-index.mjs            # écrit backend/dist/v1/...
 scp -r backend/dist/v1 ubuntu@<vps>:/var/www/ohara-api/
 ```
 
+**Visuels des arcs** (fonds des cartes d'arc, `/covers/arcs/<id-de-l-arc>.webp`) : générés depuis les pages couleur du dossier local, une page par arc (modifiable dans `backend/arc-art-overrides.json`).
+
+```bash
+node backend/build-arc-art.mjs          # écrit backend/dist/covers/arcs/
+scp -r backend/dist/covers/arcs ubuntu@<vps>:/var/www/ohara-api/covers/
+```
+
 Pensez aussi à mettre à jour `chapterCount` de One Piece dans `src/data/catalog.json`.
 
 **Config nginx / secrets** (sur le VPS) :
