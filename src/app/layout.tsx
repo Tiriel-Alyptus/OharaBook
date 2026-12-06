@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { SITE } from "@/config/site";
 import "./globals.css";
@@ -19,7 +20,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang={SITE.locale} className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans bg-bg-primary text-text-primary">
-        <Navbar />
+        {/* Suspense : usePathname est une donnée d'exécution sur les routes dynamiques (liseuse). */}
+        <Suspense fallback={null}>
+          <Navbar />
+        </Suspense>
         {children}
       </body>
     </html>
