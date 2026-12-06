@@ -10,3 +10,4 @@ export { Spinner } from "./Spinner";
 export { SearchField } from "./SearchField";
 export { Drawer } from "./Drawer";
 export { Dropdown, type DropdownItem } from "./Dropdown";
+export { Carousel } from "./Carousel";

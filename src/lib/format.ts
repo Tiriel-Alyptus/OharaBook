@@ -25,3 +25,12 @@ export function shortDate(iso: string): string {
 export function formatNumber(n: number): string {
   return new Intl.NumberFormat("fr-FR").format(n);
 }
+
+/** Durée lisible : « 45 min », « 3 h 20 ». */
+export function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
