@@ -1,4 +1,4 @@
-import { ChevronRight, PenLine } from "lucide-react";
+import { ChevronRight, Compass, PenLine } from "lucide-react";
 import Link from "next/link";
 import { Button, Card, Pill } from "@/components/ui";
 import type { Manga } from "@/lib/types";
@@ -9,10 +9,12 @@ type MangaHeaderProps = {
   manga: Manga;
   firstChapter?: number;
   lastChapter?: number;
+  /** Lien vers la carte interactive, pour les mangas qui en ont une. */
+  mapHref?: string;
 };
 
 /** Carte d'en-tête de la fiche : couverture, titre, auteur, statut, synopsis, accès rapides. */
-export function MangaHeader({ manga, firstChapter, lastChapter }: MangaHeaderProps) {
+export function MangaHeader({ manga, firstChapter, lastChapter, mapHref }: MangaHeaderProps) {
   const chapterHref = (n: number) => `/manga/${manga.slug}/${n}`;
 
   return (
@@ -71,14 +73,23 @@ export function MangaHeader({ manga, firstChapter, lastChapter }: MangaHeaderPro
 
         <p className="max-w-3xl leading-relaxed text-text-description">{manga.synopsis}</p>
 
-        {firstChapter !== undefined && lastChapter !== undefined && (
+        {((firstChapter !== undefined && lastChapter !== undefined) || mapHref) && (
           <div className="mt-auto flex flex-wrap gap-3">
-            <Button href={chapterHref(firstChapter)} variant="dark">
-              Premier chapitre
-            </Button>
-            <Button href={chapterHref(lastChapter)} variant="gradient-red">
-              Dernier chapitre
-            </Button>
+            {firstChapter !== undefined && lastChapter !== undefined && (
+              <>
+                <Button href={chapterHref(firstChapter)} variant="dark">
+                  Premier chapitre
+                </Button>
+                <Button href={chapterHref(lastChapter)} variant="gradient-red">
+                  Dernier chapitre
+                </Button>
+              </>
+            )}
+            {mapHref && (
+              <Button href={mapHref} variant="glass" leftIcon={<Compass className="size-4" />}>
+                Carte de l&apos;équipage
+              </Button>
+            )}
           </div>
         )}
       </div>
