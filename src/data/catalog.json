@@ -1,0 +1,303 @@
+{
+  "featuredSlug": "cendres-d-ishara",
+  "mangas": [
+    {
+      "id": "m01",
+      "slug": "cendres-d-ishara",
+      "title": "Les Cendres d'Ishara",
+      "author": "Ren Takashiro",
+      "synopsis": "Ishara, cité suspendue au-dessus d'une mer de cendres, vit sous le joug d'un ordre de prêtres qui contrôle le dernier feu du monde. Lorsque Kael, jeune porteur d'eau, découvre qu'il peut éteindre les flammes d'un simple contact, il devient la cible de toutes les factions de la ville. Accompagné d'une voleuse au passé trouble et d'un ancien inquisiteur repenti, il part à la recherche de l'origine du feu, quitte à faire tomber la cité entière.",
+      "status": "ongoing",
+      "genres": [
+        "Action",
+        "Fantasy"
+      ],
+      "coverUrl": "/placeholders/covers/cendres-d-ishara.webp",
+      "bannerUrl": "/placeholders/banners/cendres-d-ishara.webp",
+      "chapterCount": 1124,
+      "updatedAt": "2026-12-06T08:00:00Z"
+    },
+    {
+      "id": "m02",
+      "slug": "la-lame-du-crepuscule",
+      "title": "La Lame du Crépuscule",
+      "author": "Aiko Nagase",
+      "synopsis": "Chaque soir, à l'heure où le soleil touche l'horizon, les esprits affamés franchissent la frontière des vivants. Hina, apprentie forgeronne, hérite d'un sabre qui ne s'éveille qu'au crépuscule. Pour sauver son village, elle doit apprendre à manier une arme qui se nourrit de ses souvenirs.",
+      "status": "ongoing",
+      "genres": [
+        "Action",
+        "Surnaturel"
+      ],
+      "coverUrl": "/placeholders/covers/la-lame-du-crepuscule.webp",
+      "bannerUrl": "/placeholders/banners/la-lame-du-crepuscule.webp",
+      "chapterCount": 312,
+      "updatedAt": "2026-12-06T06:30:00Z"
+    },
+    {
+      "id": "m03",
+      "slug": "archipel-zero",
+      "title": "Archipel Zéro",
+      "author": "Daichi Kuroe",
+      "synopsis": "En 2189, un archipel artificiel dérive sur un océan qui a englouti les continents. Ses habitants ignorent tout du monde d'avant, jusqu'au jour où une capsule échoue sur la plage avec, à son bord, une enfant endormie et une carte des terres disparues.",
+      "status": "ongoing",
+      "genres": [
+        "Science-fiction",
+        "Aventure"
+      ],
+      "coverUrl": "/placeholders/covers/archipel-zero.webp",
+      "bannerUrl": "/placeholders/banners/archipel-zero.webp",
+      "chapterCount": 147,
+      "updatedAt": "2026-12-05T18:00:00Z"
+    },
+    {
+      "id": "m04",
+      "slug": "l-heritier-des-marees",
+      "title": "L'Héritier des Marées",
+      "author": "Sora Itami",
+      "synopsis": "Fils d'un gardien de phare, Ilan entend chanter la mer depuis sa naissance. Quand les marées cessent brusquement de monter, il embarque sur un navire de contrebandiers pour retrouver la lune qu'on aurait volée au ciel.",
+      "status": "ongoing",
+      "genres": [
+        "Aventure",
+        "Fantasy"
+      ],
+      "coverUrl": "/placeholders/covers/l-heritier-des-marees.webp",
+      "bannerUrl": "/placeholders/banners/l-heritier-des-marees.webp",
+      "chapterCount": 233,
+      "updatedAt": "2026-12-05T09:00:00Z"
+    },
+    {
+      "id": "m05",
+      "slug": "coeur-de-fer",
+      "title": "Cœur de Fer",
+      "author": "Takumi Oyama",
+      "synopsis": "Dans les bas-fonds d'une mégapole industrielle, des pilotes clandestins s'affrontent aux commandes d'armures mécaniques bricolées. Jun, mécanicienne prodige, n'a qu'un objectif : remporter le grand tournoi pour racheter la liberté de son frère.",
+      "status": "ongoing",
+      "genres": [
+        "Action",
+        "Drame"
+      ],
+      "coverUrl": "/placeholders/covers/coeur-de-fer.webp",
+      "bannerUrl": "/placeholders/banners/coeur-de-fer.webp",
+      "chapterCount": 401,
+      "updatedAt": "2026-12-04T20:00:00Z"
+    },
+    {
+      "id": "m06",
+      "slug": "les-sept-lanternes",
+      "title": "Les Sept Lanternes",
+      "author": "Emi Kazane",
+      "synopsis": "Dans le village de Kurozawa, sept lanternes brûlent jour et nuit autour du sanctuaire. Personne ne se souvient de qui les allume. Lorsque la première s'éteint, une élève de terminale disparaît, et sa meilleure amie décide de veiller les six autres.",
+      "status": "ongoing",
+      "genres": [
+        "Horreur",
+        "Mystère"
+      ],
+      "coverUrl": "/placeholders/covers/les-sept-lanternes.webp",
+      "bannerUrl": "/placeholders/banners/les-sept-lanternes.webp",
+      "chapterCount": 74,
+      "updatedAt": "2026-12-04T12:00:00Z"
+    },
+    {
+      "id": "m07",
+      "slug": "le-sabre-et-la-plume",
+      "title": "Le Sabre et la Plume",
+      "author": "Kenji Amaro",
+      "synopsis": "Japon, fin de l'ère Edo. Un calligraphe sans le sou est chargé de rédiger la chronique d'un rōnin que tout le monde dit invincible. Plus il écrit, plus il comprend que la légende qu'on lui demande d'embellir cache une vérité dangereuse.",
+      "status": "ongoing",
+      "genres": [
+        "Historique",
+        "Action"
+      ],
+      "coverUrl": "/placeholders/covers/le-sabre-et-la-plume.webp",
+      "bannerUrl": "/placeholders/banners/le-sabre-et-la-plume.webp",
+      "chapterCount": 189,
+      "updatedAt": "2026-12-03T15:00:00Z"
+    },
+    {
+      "id": "m08",
+      "slug": "neon-kitsune",
+      "title": "Néon Kitsune",
+      "author": "Yuna Fujimaki",
+      "synopsis": "Sous les enseignes d'un Tokyo saturé de réalité augmentée, une hackeuse surnommée Kitsune efface les identités de ceux qui veulent disparaître. Un jour, un client lui demande d'effacer quelqu'un qui n'a jamais existé.",
+      "status": "ongoing",
+      "genres": [
+        "Science-fiction",
+        "Thriller"
+      ],
+      "coverUrl": "/placeholders/covers/neon-kitsune.webp",
+      "bannerUrl": "/placeholders/banners/neon-kitsune.webp",
+      "chapterCount": 58,
+      "updatedAt": "2026-12-02T22:00:00Z"
+    },
+    {
+      "id": "m09",
+      "slug": "brise-d-ete-a-minato",
+      "title": "Brise d'été à Minato",
+      "author": "Rin Kosaka",
+      "synopsis": "Muté dans une petite ville portuaire, un professeur de musique un peu maladroit hérite du club de fanfare du lycée : trois membres, un trombone cabossé et un concours régional dans quatre mois.",
+      "status": "ongoing",
+      "genres": [
+        "Comédie",
+        "Tranche de vie"
+      ],
+      "coverUrl": "/placeholders/covers/brise-d-ete-a-minato.webp",
+      "bannerUrl": "/placeholders/banners/brise-d-ete-a-minato.webp",
+      "chapterCount": 95,
+      "updatedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "m10",
+      "slug": "la-bibliotheque-sans-fin",
+      "title": "La Bibliothèque sans fin",
+      "author": "Haru Senzaki",
+      "synopsis": "Une bibliothécaire découvre que chaque livre rendu en retard ouvre une nouvelle salle dans le bâtiment. Au fond de la dernière, quelqu'un écrit l'histoire de sa vie, avec quelques pages d'avance.",
+      "status": "completed",
+      "genres": [
+        "Mystère",
+        "Fantasy"
+      ],
+      "coverUrl": "/placeholders/covers/la-bibliotheque-sans-fin.webp",
+      "bannerUrl": "/placeholders/banners/la-bibliotheque-sans-fin.webp",
+      "chapterCount": 120,
+      "updatedAt": "2026-11-20T09:00:00Z"
+    },
+    {
+      "id": "m11",
+      "slug": "le-jardin-des-lucioles",
+      "title": "Le Jardin des Lucioles",
+      "author": "Mio Harada",
+      "synopsis": "Chaque été, Natsu rend visite à sa grand-mère à la campagne et retrouve Sei, le garçon qui veille sur le jardin des lucioles. Un récit tendre sur dix étés, les promesses d'enfance et ce qu'on finit par oser dire.",
+      "status": "completed",
+      "genres": [
+        "Romance",
+        "Tranche de vie"
+      ],
+      "coverUrl": "/placeholders/covers/le-jardin-des-lucioles.webp",
+      "bannerUrl": "/placeholders/banners/le-jardin-des-lucioles.webp",
+      "chapterCount": 86,
+      "updatedAt": "2026-10-28T09:00:00Z"
+    },
+    {
+      "id": "m12",
+      "slug": "dernier-train-pour-kaguya",
+      "title": "Dernier train pour Kaguya",
+      "author": "Nao Shirase",
+      "synopsis": "Dans le dernier train de nuit, deux inconnus partagent un compartiment et une même destination : une gare qui n'apparaît sur aucune carte. Le voyage dure une nuit, mais chacun y revit une année entière.",
+      "status": "completed",
+      "genres": [
+        "Romance",
+        "Drame"
+      ],
+      "coverUrl": "/placeholders/covers/dernier-train-pour-kaguya.webp",
+      "bannerUrl": "/placeholders/banners/dernier-train-pour-kaguya.webp",
+      "chapterCount": 42,
+      "updatedAt": "2026-09-14T09:00:00Z"
+    }
+  ],
+  "chapterTitleParts": {
+    "heads": [
+      "Le serment",
+      "La porte du nord",
+      "Le dernier souffle",
+      "L'éveil",
+      "Le prix du silence",
+      "La traversée",
+      "Le pacte",
+      "Les adieux",
+      "La chute",
+      "Le retour",
+      "La promesse",
+      "L'embuscade",
+      "Le duel",
+      "La fracture",
+      "Le refuge",
+      "La marque",
+      "L'héritage",
+      "Le reflet",
+      "La veille",
+      "Le signal",
+      "L'aveu",
+      "La trêve",
+      "Le piège",
+      "La fuite",
+      "Le jugement",
+      "La rencontre",
+      "Le passage",
+      "La colère",
+      "Le secret",
+      "La relève",
+      "Le masque",
+      "La tempête",
+      "Le vœu",
+      "La brèche",
+      "L'écho",
+      "Le seuil",
+      "La flamme",
+      "Le gardien",
+      "La lettre",
+      "L'ultime pas"
+    ],
+    "tails": [
+      "",
+      "sous la pluie",
+      "de minuit",
+      "oublié",
+      "des anciens",
+      "du vent d'est",
+      "sans retour",
+      "à l'aube",
+      "des cendres",
+      "du fleuve",
+      "interdit",
+      "de la dernière heure",
+      "au clair de lune",
+      "des sept portes",
+      "brisé",
+      "de l'autre rive",
+      "des profondeurs",
+      "silencieux",
+      "éternel",
+      "du premier jour",
+      "en flammes",
+      "de verre",
+      "des oubliés",
+      "sous la neige",
+      "du roi déchu",
+      "venu d'ailleurs",
+      "de la marée",
+      "perdu",
+      "d'acier",
+      "du crépuscule"
+    ]
+  },
+  "comments": {
+    "authors": [
+      "Yuzu",
+      "KaelFan",
+      "Mangalecteur",
+      "Lune_noire",
+      "Tsubasa",
+      "Hikari",
+      "Pierrot",
+      "Nami-chan",
+      "Sakura_92",
+      "Ombre",
+      "Jojo",
+      "Mélodie"
+    ],
+    "bodies": [
+      "Ce chapitre était incroyable, la dernière page m'a laissé sans voix.",
+      "Le dessin progresse à chaque chapitre, les décors sont superbes.",
+      "Je n'avais pas vu venir ce retournement !",
+      "Vivement la semaine prochaine…",
+      "Quelqu'un a compris la référence à l'arc précédent ?",
+      "Le rythme est un peu lent, mais l'ambiance compense.",
+      "Meilleur chapitre depuis le début, sans hésiter.",
+      "Cette double page, quelle claque.",
+      "J'espère qu'on reverra ce personnage bientôt.",
+      "Merci pour la mise en ligne rapide !",
+      "Le dialogue final est vraiment touchant.",
+      "Je relis l'arc entier ce week-end, ça s'imposait."
+    ]
+  }
+}

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChapterList, type ChapterRow } from "@/components/manga/ChapterList";
 import { MangaHeader } from "@/components/manga/MangaHeader";
-import { getAllMangas, getChapters, getMangaBySlug } from "@/lib/data";
+import { getChapters, getMangaBySlug, getMangas } from "@/lib/data";
+import { shortDate } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  const mangas = await getAllMangas();
+  const mangas = await getMangas();
   return mangas.map((m) => ({ slug: m.slug }));
 }
 
@@ -16,23 +17,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return manga ? { title: manga.title, description: manga.synopsis } : {};
 }
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Europe/Paris",
-});
-
 export default async function MangaPage({ params }: Props) {
   const { slug } = await params;
   const manga = await getMangaBySlug(slug);
   if (!manga) notFound();
 
-  const chapters = (await getChapters(manga.id)).toSorted((a, b) => b.number - a.number);
+  // Du plus récent au plus ancien (ordre fourni par getChapters).
+  const chapters = await getChapters(manga.id);
   const rows: ChapterRow[] = chapters.map((c) => ({
     number: c.number,
     title: c.title,
-    date: dateFormat.format(new Date(c.publishedAt)),
+    date: shortDate(c.publishedAt),
     dateTime: c.publishedAt,
   }));
 

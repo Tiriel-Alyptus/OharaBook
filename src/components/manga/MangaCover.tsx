@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 
 type MangaCoverProps = {
@@ -13,8 +16,10 @@ type MangaCoverProps = {
 /**
  * Couverture au ratio 2:3. Sans image, affiche un placeholder sombre
  * avec l'initiale du titre (aucune image protégée dans le projet).
+ * Même repli si l'image ne charge pas.
  */
 export function MangaCover({ title, src, sizes = "240px", priority, className }: MangaCoverProps) {
+  const [failed, setFailed] = useState(false);
   return (
     <div
       className={cn(
@@ -23,7 +28,7 @@ export function MangaCover({ title, src, sizes = "240px", priority, className }:
         className,
       )}
     >
-      {src ? (
+      {src && !failed ? (
         <Image
           src={src}
           alt={`Couverture de ${title}`}
@@ -31,6 +36,7 @@ export function MangaCover({ title, src, sizes = "240px", priority, className }:
           sizes={sizes}
           priority={priority}
           unoptimized
+          onError={() => setFailed(true)}
           className="object-cover"
         />
       ) : (

@@ -84,7 +84,7 @@ export function ChapterList({ slug, chapters }: ChapterListProps) {
                 href={`/manga/${slug}/${c.number}`}
                 className="flex min-w-0 flex-1 items-center gap-4 rounded-card py-4 pl-5 focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <span className="w-24 shrink-0 text-sm font-bold text-accent tabular-nums">
+                <span className="w-28 shrink-0 whitespace-nowrap text-sm font-bold text-accent tabular-nums">
                   Chapitre {c.number}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{c.title}</span>

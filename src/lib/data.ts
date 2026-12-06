@@ -1,69 +1,154 @@
 /**
- * Accès aux données simulé.
- * Stub minimal conforme au contrat : remplacé par la version du thread
- * « données fictives » (JSON local) au moment du merge.
+ * Accès aux données simulé : tout vient de `src/data/catalog.json`.
+ * Les fonctions sont asynchrones (petite latence simulée) pour pouvoir être
+ * remplacées par une vraie API sans toucher aux écrans.
+ *
+ * Côté serveur uniquement : chaque fonction est mise en cache (`"use cache"`),
+ * ce qui permet le pré-rendu avec `cacheComponents`. Les composants client
+ * reçoivent les données en props.
  */
-import type { Chapter, Manga } from "./types";
+import catalog from "@/data/catalog.json";
+import type { Chapter, Comment, Manga, Page } from "./types";
 
+const LATENCY_MS = 120;
 const DAY = 86_400_000;
-const NOW = Date.UTC(2026, 11, 6);
+/** Écart entre deux chapitres d'une même série : une semaine. */
+const CHAPTER_INTERVAL = 7 * DAY;
+/** Format des pages de remplacement. */
+const PAGE_SIZE = { width: 800, height: 1200 };
+const PAGE_POOL = 12;
 
-const MANGAS: Manga[] = [
-  {
-    id: "m1",
-    slug: "lames-de-brume",
-    title: "Lames de Brume",
-    author: "Aya Morinaga",
-    synopsis:
-      "Dans une cité portuaire noyée sous un brouillard éternel, Kaïto, apprenti forgeron, découvre que les lames qu'il façonne gardent la mémoire de ceux qui les manient. Traqué par une confrérie qui convoite ce secret, il s'embarque pour les îles du Nord, là où la brume prend sa source.",
-    status: "ongoing",
-    genres: ["Action", "Fantasy"],
-    coverUrl: "",
-    bannerUrl: "",
-    chapterCount: 142,
-    updatedAt: new Date(NOW - DAY).toISOString(),
-  },
-  {
-    id: "m2",
-    slug: "le-jardin-des-heures",
-    title: "Le Jardin des Heures",
-    author: "Ren Takeuchi",
-    synopsis:
-      "Une horlogère solitaire hérite d'un jardin où chaque fleur fait reculer le temps d'une heure. Un récit calme sur le deuil, les choix et les secondes chances.",
-    status: "completed",
-    genres: ["Drame", "Tranche de vie"],
-    coverUrl: "",
-    bannerUrl: "",
-    chapterCount: 24,
-    updatedAt: new Date(NOW - 40 * DAY).toISOString(),
-  },
-];
+const wait = () => new Promise((r) => setTimeout(r, LATENCY_MS));
 
-function buildChapters(manga: Manga): Chapter[] {
-  return Array.from({ length: manga.chapterCount }, (_, i) => {
-    const number = i + 1;
-    return {
-      id: `${manga.id}-c${number}`,
-      mangaId: manga.id,
-      number,
-      title: `Épisode ${number}`,
-      publishedAt: new Date(
-        Date.parse(manga.updatedAt) - (manga.chapterCount - number) * 7 * DAY,
-      ).toISOString(),
-      pageCount: 18 + (number % 7),
-    };
-  });
+const mangas: Manga[] = catalog.mangas.map((m) => ({
+  ...m,
+  status: m.status as Manga["status"],
+}));
+const byId = new Map(mangas.map((m) => [m.id, m]));
+const bySlug = new Map(mangas.map((m) => [m.slug, m]));
+
+/** Hash déterministe (FNV-1a) pour varier titres, pages et commentaires. */
+function seed(...parts: (string | number)[]) {
+  let h = 2166136261;
+  for (const c of parts.join(":")) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
 }
 
-export async function getAllMangas(): Promise<Manga[]> {
-  return MANGAS;
+const chapterId = (mangaId: string, number: number) => `${mangaId}-c${number}`;
+
+function parseChapterId(id: string) {
+  const match = /^(.+)-c(\d+)$/.exec(id);
+  if (!match) return null;
+  const manga = byId.get(match[1]);
+  const number = Number(match[2]);
+  if (!manga || number < 1 || number > manga.chapterCount) return null;
+  return { manga, number };
+}
+
+function chapterTitle(manga: Manga, number: number) {
+  const { heads, tails } = catalog.chapterTitleParts;
+  const s = seed(manga.id, number);
+  const head = heads[s % heads.length];
+  const tail = tails[Math.floor(s / heads.length) % tails.length];
+  return tail ? `${head} ${tail}` : head;
+}
+
+function buildChapter(manga: Manga, number: number): Chapter {
+  const age = (manga.chapterCount - number) * CHAPTER_INTERVAL;
+  return {
+    id: chapterId(manga.id, number),
+    mangaId: manga.id,
+    number,
+    title: chapterTitle(manga, number),
+    publishedAt: new Date(Date.parse(manga.updatedAt) - age).toISOString(),
+    pageCount: 16 + (seed(manga.id, number, "pages") % 9),
+  };
+}
+
+export async function getMangas(): Promise<Manga[]> {
+  "use cache";
+  await wait();
+  return mangas;
 }
 
 export async function getMangaBySlug(slug: string): Promise<Manga | null> {
-  return MANGAS.find((m) => m.slug === slug) ?? null;
+  "use cache";
+  await wait();
+  return bySlug.get(slug) ?? null;
 }
 
+/** Manga mis en avant dans le hero de l'accueil. */
+export async function getFeatured(): Promise<Manga> {
+  "use cache";
+  await wait();
+  return bySlug.get(catalog.featuredSlug) ?? mangas[0];
+}
+
+/** Mangas triés du plus récemment mis à jour au plus ancien. */
+export async function getLatestReleases(limit = 12): Promise<Manga[]> {
+  "use cache";
+  await wait();
+  return [...mangas]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, limit);
+}
+
+/** Tous les chapitres d'un manga, du plus récent au plus ancien. */
 export async function getChapters(mangaId: string): Promise<Chapter[]> {
-  const manga = MANGAS.find((m) => m.id === mangaId);
-  return manga ? buildChapters(manga) : [];
+  "use cache";
+  await wait();
+  const manga = byId.get(mangaId);
+  if (!manga) return [];
+  return Array.from({ length: manga.chapterCount }, (_, i) =>
+    buildChapter(manga, manga.chapterCount - i),
+  );
+}
+
+export async function getChapter(mangaId: string, number: number): Promise<Chapter | null> {
+  "use cache";
+  await wait();
+  const manga = byId.get(mangaId);
+  if (!manga || !Number.isInteger(number) || number < 1 || number > manga.chapterCount) {
+    return null;
+  }
+  return buildChapter(manga, number);
+}
+
+/** Pages d'un chapitre, dans l'ordre de lecture. */
+export async function getPages(chapterId: string): Promise<Page[]> {
+  "use cache";
+  await wait();
+  const parsed = parseChapterId(chapterId);
+  if (!parsed) return [];
+  const { pageCount } = buildChapter(parsed.manga, parsed.number);
+  const offset = seed(chapterId) % PAGE_POOL;
+  return Array.from({ length: pageCount }, (_, i) => ({
+    index: i + 1,
+    url: `/placeholders/pages/page-${String(((offset + i) % PAGE_POOL) + 1).padStart(2, "0")}.webp`,
+    ...PAGE_SIZE,
+  }));
+}
+
+/** Commentaires d'un chapitre, du plus récent au plus ancien. */
+export async function getComments(chapterId: string): Promise<Comment[]> {
+  "use cache";
+  await wait();
+  const parsed = parseChapterId(chapterId);
+  if (!parsed) return [];
+  const { authors, bodies } = catalog.comments;
+  const published = Date.parse(buildChapter(parsed.manga, parsed.number).publishedAt);
+  const count = 3 + (seed(chapterId, "count") % 5);
+  return Array.from({ length: count }, (_, i) => {
+    const s = seed(chapterId, i);
+    const a = s % authors.length;
+    return {
+      id: `${chapterId}-m${i + 1}`,
+      chapterId,
+      author: authors[a],
+      avatarUrl: `/placeholders/avatars/avatar-${String((a % 8) + 1).padStart(2, "0")}.webp`,
+      body: bodies[Math.floor(s / authors.length) % bodies.length],
+      // Commentaires répartis sur les heures qui suivent la sortie.
+      createdAt: new Date(published + (count - i) * (5 + (s % 15)) * 60_000).toISOString(),
+    };
+  });
 }
