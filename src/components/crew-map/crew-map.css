@@ -1,0 +1,318 @@
+/*
+ * Carte de l'équipage : habillage de la couche HTML posée sur le canevas 3D
+ * (étiquettes, pastilles, curseur de chapitre). Couleurs et rayons viennent des tokens du site.
+ */
+
+.cm-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+/* Couche d'étiquettes : transparente aux clics, sauf les étiquettes elles-mêmes. */
+.cm-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cm-anchor {
+  pointer-events: none;
+}
+
+.cm-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--color-border-glass);
+  border-radius: 999px;
+  background: rgba(8, 10, 16, 0.72);
+  color: var(--color-text-primary);
+  font: 600 11px/1.2 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition:
+    opacity 0.25s ease,
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.cm-chip .cm-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cm-color, #f6c453);
+  box-shadow: 0 0 8px var(--cm-color, #f6c453);
+}
+
+.cm-chip .cm-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-chip .cm-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-bg-input);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-chip .cm-count[hidden] {
+  display: none;
+}
+
+.cm-chip .cm-sub {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.cm-chip[data-hover="true"],
+.cm-chip[data-active="true"] {
+  border-color: rgba(246, 196, 83, 0.7);
+  background: rgba(14, 16, 24, 0.94);
+}
+
+.cm-chip[data-hover="true"] .cm-sub,
+.cm-chip[data-active="true"] .cm-sub {
+  display: inline;
+}
+
+.cm-chip[data-current="true"] {
+  border-color: rgba(246, 196, 83, 0.55);
+}
+
+.cm-chip[data-current="true"] .cm-dot {
+  animation: cm-beacon 2s ease-out infinite;
+}
+
+/* Étiquettes de personnages : la taille suit l'importance. */
+.cm-node .cm-dot {
+  background: var(--cm-color);
+  box-shadow: 0 0 8px var(--cm-color);
+}
+.cm-node[data-weight="3"] {
+  padding: 5px 12px 5px 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.cm-node[data-weight="1"] {
+  font-size: 10.5px;
+  font-weight: 500;
+  background: rgba(8, 10, 16, 0.6);
+}
+.cm-node[data-related="false"] {
+  opacity: 0.28;
+}
+.cm-node[data-active="true"] {
+  border-color: var(--cm-color);
+}
+
+/* Étiquette écartée par l'anti-chevauchement : doit passer après tous les états ci-dessus. */
+.cm-chip[data-hidden="true"] {
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+}
+
+/* Étiquette repliée : gênée par une voisine ou coupée par le bord, elle se réduit à son point. Le survol la rouvre. */
+.cm-chip[data-compact="true"]:not([data-hover="true"], [data-active="true"]) {
+  gap: 0;
+  padding: 4px;
+  background: rgba(8, 10, 16, 0.55);
+  box-shadow: none;
+}
+.cm-chip[data-compact="true"]:not([data-hover="true"], [data-active="true"]) :is(.cm-name, .cm-count, .cm-sub) {
+  display: none;
+}
+/* Vue d'ensemble : le nom seul, sans le compteur de personnages. */
+.cm-overlay[data-far="true"] .cm-chip:not([data-hover="true"], [data-active="true"]) .cm-count {
+  display: none;
+}
+
+/* Personnage rencontré sur l'île choisie : son portrait dans un rond bordé de la couleur de sa position. */
+.cm-avatar {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--cm-color);
+  border-radius: 50%;
+  background: rgba(8, 10, 16, 0.9);
+  color: var(--color-text-primary);
+  font: 700 11px/1 var(--font-sans);
+  cursor: pointer;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cm-color) 55%, transparent);
+  animation: cm-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) var(--cm-delay, 0ms) both;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.cm-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cm-avatar:hover,
+.cm-avatar[data-active="true"] {
+  z-index: 1;
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 2px var(--cm-color),
+    0 0 20px color-mix(in srgb, var(--cm-color) 70%, transparent);
+}
+
+/* Sans portrait (image introuvable), la pastille garde ses initiales et se remplit au survol. */
+.cm-avatar:not(:has(img)):hover,
+.cm-avatar:not(:has(img))[data-active="true"] {
+  background: var(--cm-color);
+  color: #0a0a0a;
+}
+
+/* Noms des régions et des camps : discrets, posés sur la mer. */
+.cm-region {
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.26);
+  font: 800 13px/1 var(--font-sans);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.6s ease;
+}
+.cm-region[data-on="false"] {
+  opacity: 0;
+}
+.cm-sector {
+  color: rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  letter-spacing: 0.28em;
+}
+
+@keyframes cm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cm-beacon {
+  0% {
+    box-shadow: 0 0 0 0 rgba(246, 196, 83, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(246, 196, 83, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(246, 196, 83, 0);
+  }
+}
+
+/* Curseur de chapitre : la part lue est remplie en rouge. `--ratio` (0 à 1) vient du composant ; la poignée est plus grande au doigt. */
+.cm-slider {
+  --thumb: 18px;
+  position: relative;
+}
+@media (pointer: coarse) {
+  .cm-slider {
+    --thumb: 26px;
+  }
+}
+.cm-range {
+  --value: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--ratio, 0));
+  display: block;
+  width: 100%;
+  height: calc(var(--thumb) + 8px);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.cm-range:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+.cm-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-accent) var(--value), rgba(255, 255, 255, 0.16) var(--value));
+}
+.cm-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.cm-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+.cm-range::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
+  border: 3px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: var(--shadow-glow);
+  appearance: none;
+  -webkit-appearance: none;
+}
+.cm-range::-moz-range-thumb {
+  width: calc(var(--thumb) - 6px);
+  height: calc(var(--thumb) - 6px);
+  border: 3px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: var(--shadow-glow);
+}
+.cm-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Lieu détruit ou ravagé : sa pastille s'éteint. */
+.cm-chip[data-state="destroyed"] .cm-dot {
+  background: #8b8f99;
+  box-shadow: none;
+}
+.cm-chip[data-state="destroyed"] .cm-name {
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.55);
+}
+.cm-chip[data-state="ravaged"] .cm-dot {
+  background: #e0764a;
+  box-shadow: 0 0 8px #e0764a;
+}

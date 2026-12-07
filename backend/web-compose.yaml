@@ -1,0 +1,36 @@
+# Site OharaBook (Next.js) derrière le Traefik de Coolify.
+# Sur le VPS : /opt/ohara-web/{compose.yaml,.env,src/}. Le fichier .env contient
+# WEB_HOST et les variables OHARA_* ; il ne doit jamais être committé.
+# Déploiement / mise à jour : docker compose up -d --build
+services:
+  ohara-web:
+    build:
+      context: ./src
+      args:
+        OHARA_API_URL: ${OHARA_API_URL:?}
+        OHARA_IMAGES_URL: ${OHARA_IMAGES_URL:?}
+        OHARA_API_KEY: ${OHARA_API_KEY:?}
+        OHARA_SIGNING_SECRET: ${OHARA_SIGNING_SECRET:?}
+    container_name: ohara-web
+    restart: unless-stopped
+    env_file: .env
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.services.ohara-web.loadbalancer.server.port=3000
+      # HTTPS
+      - traefik.http.routers.ohara-web-https.rule=Host(`${WEB_HOST:?}`)
+      - traefik.http.routers.ohara-web-https.entrypoints=https
+      - traefik.http.routers.ohara-web-https.tls=true
+      - traefik.http.routers.ohara-web-https.tls.certresolver=letsencrypt
+      - traefik.http.routers.ohara-web-https.service=ohara-web
+      # HTTP -> redirection HTTPS
+      - traefik.http.routers.ohara-web-http.rule=Host(`${WEB_HOST}`)
+      - traefik.http.routers.ohara-web-http.entrypoints=http
+      - traefik.http.routers.ohara-web-http.middlewares=ohara-web-redirect
+      - traefik.http.middlewares.ohara-web-redirect.redirectscheme.scheme=https
+
+networks:
+  coolify:
+    external: true

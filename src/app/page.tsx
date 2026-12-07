@@ -2,38 +2,42 @@ import { Suspense } from "react";
 import { CatalogBlock } from "@/components/home/CatalogBlock";
 import { ContinueReading } from "@/components/home/ContinueReading";
 import { Hero, HeroSkeleton } from "@/components/home/Hero";
-import { LatestReleases } from "@/components/home/LatestReleases";
-import { CoverCard } from "@/components/manga/CoverCard";
-import { CoverSkeleton, Skeleton } from "@/components/ui";
-import { getFeatured, getLatestReleases, getMangas } from "@/lib/data";
+import { ArcChapterList } from "@/components/manga/ArcChapterList";
+import { Skeleton } from "@/components/ui";
+import { toChapterRows } from "@/lib/chapter-rows";
+import { getChapters, getFeatured, getMangas } from "@/lib/data";
+import { REMOTE_MANGA_IDS, imagesBaseUrl } from "@/lib/remote";
 
 async function FeaturedHero() {
   return <Hero manga={await getFeatured()} />;
 }
 
 async function HomeSections() {
-  const [mangas, latest] = await Promise.all([getMangas(), getLatestReleases()]);
-  const chapters = mangas.reduce((sum, m) => sum + m.chapterCount, 0);
+  const featured = await getFeatured();
+  const [mangas, chapters] = await Promise.all([getMangas(), getChapters(featured.id)]);
   return (
     <>
       <ContinueReading mangas={mangas} />
-      <LatestReleases>
-        {latest.map((manga) => (
-          <CoverCard key={manga.id} manga={manga} className="w-40 shrink-0 snap-start sm:w-44" />
-        ))}
-      </LatestReleases>
-      <CatalogBlock series={mangas.length} chapters={chapters} />
+      {/* Les chapitres de la série à l'affiche, rangés par arc (vue par défaut), avec la progression de lecture. */}
+      <ArcChapterList
+        mangaId={featured.id}
+        slug={featured.slug}
+        chapters={toChapterRows(chapters)}
+        artBase={REMOTE_MANGA_IDS.has(featured.id) ? `${imagesBaseUrl()}/covers/arcs` : undefined}
+      />
+      <CatalogBlock manga={featured} />
     </>
   );
 }
 
 function SectionsSkeleton() {
   return (
-    <div className="space-y-6" aria-hidden>
-      <Skeleton className="h-7 w-56" />
-      <div className="flex gap-5 overflow-hidden">
-        {Array.from({ length: 6 }, (_, i) => (
-          <CoverSkeleton key={i} className="w-40 shrink-0 sm:w-44" />
+    <div className="space-y-5" aria-hidden>
+      <Skeleton className="h-8 w-56" />
+      <Skeleton className="h-24 rounded-card" />
+      <div className="grid gap-4 md:grid-cols-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-44 rounded-card sm:h-48" />
         ))}
       </div>
     </div>

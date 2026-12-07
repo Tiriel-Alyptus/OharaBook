@@ -9,7 +9,7 @@
  *   la valeur serveur (`null` ou défaut) jusqu'à l'hydratation, puis se mettent
  *   à jour à chaque écriture, y compris depuis un autre onglet.
  */
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { ReadingProgress } from "./types";
 
 const PROGRESS_KEY = "oharabook:progress";
@@ -125,13 +125,27 @@ export function markChapterRead(mangaId: string, chapterNumber: number) {
   write(READ_KEY, { ...all, [mangaId]: [...list, chapterNumber] });
 }
 
+/** Coche ou décoche plusieurs chapitres d'un coup (ex. « marquer l'arc comme lu »). */
+export function setChaptersRead(mangaId: string, chapterNumbers: readonly number[], isRead: boolean) {
+  const all = read<ReadMap>(READ_KEY, EMPTY_READ);
+  const current = new Set(all[mangaId] ?? []);
+  for (const n of chapterNumbers) {
+    if (isRead) current.add(n);
+    else current.delete(n);
+  }
+  write(READ_KEY, { ...all, [mangaId]: [...current].sort((a, b) => a - b) });
+}
+
+const EMPTY_LIST: number[] = [];
+
 export function useReadChapters(mangaId: string): ReadonlySet<number> {
-  const map = useSyncExternalStore(
+  const list = useSyncExternalStore(
     subscribe,
-    () => snapshot(READ_KEY, EMPTY_READ),
-    () => EMPTY_READ,
+    () => snapshot(READ_KEY, EMPTY_READ)[mangaId] ?? EMPTY_LIST,
+    () => EMPTY_LIST,
   );
-  return new Set(map[mangaId] ?? []);
+  // `list` garde la même référence tant que le stockage ne change pas : le Set reste stable.
+  return useMemo(() => new Set(list), [list]);
 }
 
 /* --- Réglages de la liseuse (mode et zoom) ------------------------------- */

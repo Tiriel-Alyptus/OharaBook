@@ -1,0 +1,55 @@
+# API chapitres OharaBook — modèle de configuration nginx (exécuté dans le conteneur).
+# Les marqueurs « API_KEY » et « SIGNING_SECRET » entre doubles soulignés sont remplacés à l'installation
+# (voir backend/README.md) ; ne jamais committer le fichier rempli.
+
+map_hash_bucket_size 128;
+
+map $http_x_api_key $ohara_key_ok {
+    default       0;
+    "__API_KEY__" 1;
+}
+
+limit_req_zone $binary_remote_addr zone=ohara_pages:10m rate=30r/s;
+
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+
+    # Derrière Traefik : l'IP du visiteur vient de X-Forwarded-For.
+    set_real_ip_from 172.16.0.0/12;
+    set_real_ip_from 10.0.0.0/8;
+    real_ip_header X-Forwarded-For;
+
+    # Index JSON : réservé au serveur Next (clé d'API dans l'en-tête X-Api-Key).
+    location /v1/ {
+        if ($ohara_key_ok = 0) { return 401; }
+        root /data/api;
+        default_type application/json;
+        add_header Cache-Control "private, max-age=300" always;
+        try_files $uri =404;
+    }
+
+    # Images : URL signée /pages/<dossier>/<fichier>?e=<expiration>&s=<signature>.
+    # signature = base64url(md5("<expiration><chemin> <secret>"))
+    location /pages/ {
+        limit_req zone=ohara_pages burst=60 nodelay;
+        secure_link $arg_s,$arg_e;
+        secure_link_md5 "$secure_link_expires$uri __SIGNING_SECRET__";
+        if ($secure_link = "")  { return 403; }
+        if ($secure_link = "0") { return 410; }
+        alias /data/chapters/;
+        add_header Cache-Control "private, max-age=86400" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Couverture et bannière : publiques (illustrations de la fiche et de l'accueil).
+    location /covers/ {
+        root /data/api;
+        add_header Cache-Control "public, max-age=604800" always;
+        add_header X-Content-Type-Options nosniff always;
+        try_files $uri =404;
+    }
+
+    location / { return 404; }
+}

@@ -7,7 +7,15 @@
  * ce qui permet le pré-rendu avec `cacheComponents`. Les composants client
  * reçoivent les données en props.
  */
+import { cacheLife } from "next/cache";
 import catalog from "@/data/catalog.json";
+import {
+  REMOTE_MANGA_IDS,
+  fetchRemoteChapter,
+  fetchRemoteChapters,
+  imagesBaseUrl,
+  signedPageUrl,
+} from "./remote";
 import type { Chapter, Comment, Manga, Page } from "./types";
 
 const LATENCY_MS = 120;
@@ -20,9 +28,15 @@ const PAGE_POOL = 12;
 
 const wait = () => new Promise((r) => setTimeout(r, LATENCY_MS));
 
+/** Les illustrations des mangas distants sont servies par le VPS (route publique /covers). */
+const asset = (id: string, url: string) =>
+  REMOTE_MANGA_IDS.has(id) ? `${imagesBaseUrl()}${url}` : url;
+
 const mangas: Manga[] = catalog.mangas.map((m) => ({
   ...m,
   status: m.status as Manga["status"],
+  coverUrl: asset(m.id, m.coverUrl),
+  bannerUrl: asset(m.id, m.bannerUrl),
 }));
 const byId = new Map(mangas.map((m) => [m.id, m]));
 const bySlug = new Map(mangas.map((m) => [m.slug, m]));
@@ -65,6 +79,22 @@ function buildChapter(manga: Manga, number: number): Chapter {
   };
 }
 
+/**
+ * Chapitre d'un manga servi par l'API (VPS). L'API ne fournit ni titre ni date :
+ * le titre reste vide et la date est estimée à raison d'un chapitre par semaine.
+ */
+function buildRemoteChapter(manga: Manga, number: number, pageCount: number): Chapter {
+  const age = (manga.chapterCount - number) * CHAPTER_INTERVAL;
+  return {
+    id: chapterId(manga.id, number),
+    mangaId: manga.id,
+    number,
+    title: "",
+    publishedAt: new Date(Date.parse(manga.updatedAt) - age).toISOString(),
+    pageCount,
+  };
+}
+
 export async function getMangas(): Promise<Manga[]> {
   "use cache";
   await wait();
@@ -99,6 +129,12 @@ export async function getChapters(mangaId: string): Promise<Chapter[]> {
   await wait();
   const manga = byId.get(mangaId);
   if (!manga) return [];
+  if (REMOTE_MANGA_IDS.has(manga.id)) {
+    const remote = await fetchRemoteChapters();
+    return remote
+      .map((c) => buildRemoteChapter(manga, c.number, c.pageCount))
+      .sort((a, b) => b.number - a.number);
+  }
   return Array.from({ length: manga.chapterCount }, (_, i) =>
     buildChapter(manga, manga.chapterCount - i),
   );
@@ -111,15 +147,31 @@ export async function getChapter(mangaId: string, number: number): Promise<Chapt
   if (!manga || !Number.isInteger(number) || number < 1 || number > manga.chapterCount) {
     return null;
   }
+  if (REMOTE_MANGA_IDS.has(manga.id)) {
+    const remote = await fetchRemoteChapter(number);
+    return remote ? buildRemoteChapter(manga, number, remote.pageCount) : null;
+  }
   return buildChapter(manga, number);
 }
 
 /** Pages d'un chapitre, dans l'ordre de lecture. */
 export async function getPages(chapterId: string): Promise<Page[]> {
   "use cache";
+  // Les URL signées des chapitres distants valent au moins 24 h : le cache doit
+  // expirer bien avant (ici 12 h).
+  cacheLife({ stale: 300, revalidate: 3600, expire: 12 * 3600 });
   await wait();
   const parsed = parseChapterId(chapterId);
   if (!parsed) return [];
+  if (REMOTE_MANGA_IDS.has(parsed.manga.id)) {
+    const remote = await fetchRemoteChapter(parsed.number);
+    return (remote?.pages ?? []).map((p) => ({
+      index: p.index,
+      url: signedPageUrl(remote!.folder, p.file),
+      width: p.width,
+      height: p.height,
+    }));
+  }
   const { pageCount } = buildChapter(parsed.manga, parsed.number);
   const offset = seed(chapterId) % PAGE_POOL;
   return Array.from({ length: pageCount }, (_, i) => ({

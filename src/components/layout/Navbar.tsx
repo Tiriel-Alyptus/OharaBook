@@ -1,33 +1,28 @@
 "use client";
 
-import { Menu, UserRound } from "lucide-react";
+import { BookOpen, ChevronRight, Compass, Menu, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
-import { Drawer, IconButton, SearchField } from "@/components/ui";
-import { NAV_HIDDEN_PATTERNS, NAV_LINKS, SEARCH_PATH } from "@/config/site";
+import { Drawer, IconButton } from "@/components/ui";
+import { NAV_HIDDEN_PATTERNS, NAV_LINKS, type NavLink } from "@/config/site";
 import { cn } from "@/lib/cn";
 
 /** Seuil de défilement (px) à partir duquel la barre devient opaque. */
 const SCROLL_THRESHOLD = 8;
 
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+const ICONS = { chapters: BookOpen, map: Compass } as const;
 
-function SearchForm({ className }: { className?: string }) {
-  return (
-    <form action={SEARCH_PATH} role="search" className={className}>
-      <SearchField name="q" />
-    </form>
-  );
+function isActive(pathname: string, link: NavLink) {
+  if (link.active) return link.active.test(pathname);
+  return pathname === link.href || pathname.startsWith(`${link.href}/`);
 }
 
 /**
  * Barre de navigation globale, fixe en haut.
  * Transparente au-dessus du hero, puis noire translucide floutée après défilement
- * (classe `navbar--scrolled`). Sous `lg`, les liens et la recherche passent dans un tiroir.
+ * (classe `navbar--scrolled`). Sous `lg`, les liens passent dans un tiroir.
  */
 export function Navbar() {
   const pathname = usePathname();
@@ -59,7 +54,7 @@ export function Navbar() {
         <nav aria-label="Navigation principale" className="ml-6 hidden lg:block">
           <ul className="flex items-center gap-7">
             {NAV_LINKS.map((link) => {
-              const active = isActive(pathname, link.href);
+              const active = isActive(pathname, link);
               return (
                 <li key={link.href}>
                   <Link
@@ -80,17 +75,16 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          <SearchForm className="hidden w-64 lg:block" />
           <IconButton label="Mon compte" variant="account" icon={<UserRound />} />
         </div>
       </div>
 
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="left" widthClassName="max-w-xs">
-        <SearchForm className="mb-6" />
         <nav aria-label="Navigation principale">
           <ul className="space-y-1">
             {NAV_LINKS.map((link) => {
-              const active = isActive(pathname, link.href);
+              const active = isActive(pathname, link);
+              const Icon = ICONS[link.icon];
               return (
                 <li key={link.href}>
                   <Link
@@ -98,15 +92,15 @@ export function Navbar() {
                     onClick={() => setMenuOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex items-center rounded-button py-3 pr-3 pl-4 text-base font-medium transition-colors duration-300 ease-ui",
+                      "relative flex min-h-12 items-center gap-3 rounded-button py-3 pr-3 pl-4 text-base font-medium transition-colors duration-300 ease-ui",
                       "hover:bg-bg-input hover:text-text-primary focus-visible:outline-2 focus-visible:outline-accent",
                       active ? "bg-bg-accent text-text-primary" : "text-text-secondary",
                     )}
                   >
-                    {active && (
-                      <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-full bg-accent" />
-                    )}
-                    {link.label}
+                    {active && <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-full bg-accent" />}
+                    <Icon aria-hidden className={cn("size-5 shrink-0", active ? "text-accent" : "text-text-muted")} />
+                    <span className="flex-1">{link.label}</span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
                   </Link>
                 </li>
               );
